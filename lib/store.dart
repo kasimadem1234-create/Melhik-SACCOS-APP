@@ -24,7 +24,6 @@ class LoanReq {
 }
 
 class AppStore {
-  // የማኅበሩ አጠቃላይ መረጃ (በአድሚን የሚሻሻል)
   static int totalOrgMembers = 150;
   static double totalOrgCapital = 1250000;
   static double totalOrgSavings = 850000;
@@ -40,25 +39,32 @@ class AppStore {
 
   static bool isAdmin() => currentUser?.phone == "0920714309";
 
-  // ከExcel (CSV) የሚመጣ መረጃ መጫኛ (ቅርጸት: መለያ,ስም,ስልክ,PIN,ቁጠባ,ሼር,ብድር)
   static int importFromCsv(String csvText) {
     int count = 0;
     for (var line in csvText.split('\n')) {
       final p = line.trim().split(',');
-      if (p.length >= 6 && p[2].startsWith('09')) {
-        final idx = members.indexWhere((m) => m.phone == p[2].trim());
+      if (p.length >= 6) {
+        final ph = p.elementAt(2).trim();
+        final idx = members.indexWhere((m) => m.phone == ph);
         final m = Member(
-          memberId: p[0].trim(), name: p[1].trim(), phone: p[2].trim(), pin: p[3].trim(),
-          regSav: double.tryParse(p[4].trim()) ?? 0,
-          shares: int.tryParse(p[5].trim()) ?? 0,
-          loanBal: p.length > 6 ? (double.tryParse(p[6].trim()) ?? 0) : 0,
+          memberId: p.elementAt(0).trim(),
+          name: p.elementAt(1).trim(),
+          phone: ph,
+          pin: p.elementAt(3).trim(),
+          regSav: double.tryParse(p.elementAt(4).trim()) ?? 0,
+          shares: int.tryParse(p.elementAt(5).trim()) ?? 0,
+          loanBal: p.length > 6 ? (double.tryParse(p.elementAt(6).trim()) ?? 0) : 0,
           status: 'Active',
         );
-        if (idx >= 0) members[idx] = m; else members.add(m);
+        if (idx >= 0) {
+          members.removeAt(idx);
+          members.insert(idx, m);
+        } else {
+          members.add(m);
+        }
         count++;
       }
     }
     return count;
   }
 }
-// END_STORE
