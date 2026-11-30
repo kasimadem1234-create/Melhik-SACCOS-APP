@@ -13,24 +13,24 @@ jobs:
         with:
           channel: 'stable'
       - run: |
-          mv lib lib_backup
-          cp Logo.png logo_backup.png
-          flutter create . --project-name melhik_sacco
-          rm -rf lib test
-          mv lib_backup lib
+          mkdir -p /tmp/melhik_build
+          cd /tmp/melhik_build
+          flutter create --project-name melhik_sacco .
+          rm -rf lib
+          cp -r $GITHUB_WORKSPACE/lib .
           mkdir -p assets
-          mv logo_backup.png assets/logo.png
+          cp $GITHUB_WORKSPACE/Logo.png assets/logo.png
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
-          python3 -c '
-          with open("pubspec.yaml", "r") as f: c = f.read()
-          c = c.replace("dev_dependencies:", "dev_dependencies:\n  flutter_launcher_icons: ^0.13.1")
-          c += "\nflutter:\n  assets:\n    - assets/logo.png\nflutter_launcher_icons:\n  android: true\n  ios: true\n  image_path: \"assets/logo.png\"\n"
-          with open("pubspec.yaml", "w") as f: f.write(c)
-          '
-          flutter pub get
-          dart run flutter_launcher_icons || true
-      - run: flutter build apk --release
+          printf "\nflutter:\n  uses-material-design: true\n  assets:\n    - assets/logo.png\n" >> pubspec.yaml
+          cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp assets/logo.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp assets/logo.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp assets/logo.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          flutter build apk --release
+          mkdir -p $GITHUB_WORKSPACE/out
+          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/out/
       - uses: actions/upload-artifact@v4
         with:
           name: Melhik-SACCO-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: out/app-release.apk
