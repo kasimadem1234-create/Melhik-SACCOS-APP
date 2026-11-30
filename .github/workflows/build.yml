@@ -21,7 +21,7 @@ jobs:
           mkdir -p assets
           cp $GITHUB_WORKSPACE/Logo.png assets/logo.png
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
-          printf "\nflutter:\n  uses-material-design: true\n  assets:\n    - assets/logo.png\n" >> pubspec.yaml
+          sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png/g' pubspec.yaml
           cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
