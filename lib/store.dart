@@ -12,15 +12,16 @@ class Member {
 }
 
 class TxItem {
-  String memberName, phone, type, refId, status;
+  String memberName, phone, type, method, refId, status;
   double amount;
-  TxItem(this.memberName, this.phone, this.type, this.amount, this.refId, {this.status = 'Pending'});
+  TxItem(this.memberName, this.phone, this.type, this.amount, this.method, this.refId, {this.status = 'Pending'});
 }
 
 class LoanReq {
   String memberName, phone, guarantor, status;
   double amount;
-  LoanReq(this.memberName, this.phone, this.amount, this.guarantor, {this.status = 'Pending'});
+  int months;
+  LoanReq(this.memberName, this.phone, this.amount, this.months, this.guarantor, {this.status = 'Pending'});
 }
 
 class AppStore {
