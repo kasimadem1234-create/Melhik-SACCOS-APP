@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'store.dart';
 import 'home.dart';
 
 class LoginPage extends StatefulWidget {
@@ -10,15 +11,37 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  bool isSignUp = false;
+  final _name = TextEditingController();
   final _phone = TextEditingController(text: "0920714309");
+  final _idNum = TextEditingController();
   final _pin = TextEditingController();
-  String err = "";
+  String msg = "";
 
-  void _go() {
-    if (_pin.text.length == 4) {
+  void _submit() {
+    final p = _phone.text.trim();
+    final pin = _pin.text.trim();
+    if (pin.length != 4 || p.isEmpty) {
+      setState(() => msg = widget.am ? "እባክዎ ስልክ ቁጥር እና ባለ 4 አሃዝ PIN ያስገቡ" : "Enter phone and 4-digit PIN");
+      return;
+    }
+    if (isSignUp) {
+      if (_name.text.trim().isEmpty) {
+        setState(() => msg = widget.am ? "ሙሉ ስምዎን ያስገቡ" : "Enter full name");
+        return;
+      }
+      final newM = Member(_name.text.trim(), p, pin, _idNum.text.trim(), status: "Pending");
+      AppStore.members.add(newM);
+      AppStore.currentUser = newM;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(am: widget.am)));
     } else {
-      setState(() => err = widget.am ? "ባለ 4 አሃዝ PIN ያስገቡ (1234)" : "Enter 4-digit PIN (1234)");
+      final found = AppStore.members.where((m) => m.phone == p && m.pin == pin).toList();
+      if (found.isNotEmpty) {
+        AppStore.currentUser = found.first;
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(am: widget.am)));
+      } else {
+        setState(() => msg = widget.am ? "ስልክ ቁጥር ወይም PIN ተሳስቷል (ለአድሚን: 0920714309 / 1234)" : "Invalid phone or PIN");
+      }
     }
   }
 
@@ -29,7 +52,7 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: const Color(0xFF0B6E4F),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(22),
           child: Column(
             children: [
               Align(
@@ -40,28 +63,43 @@ class _LoginPageState extends State<LoginPage> {
                   label: Text(am ? "English" : "አማርኛ", style: const TextStyle(color: Colors.white)),
                 ),
               ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(50),
+                child: Image.asset('assets/logo.png', width: 95, height: 95, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const CircleAvatar(radius: 45, backgroundColor: Colors.white, child: Icon(Icons.anchor, size: 45, color: Color(0xFF0B6E4F)))),
+              ),
               const SizedBox(height: 10),
-              const CircleAvatar(radius: 40, backgroundColor: Colors.white, child: Icon(Icons.anchor, size: 45, color: Color(0xFF0B6E4F))),
-              const SizedBox(height: 12),
-              Text(am ? "መልሕቅ የገንዘብ ቁጠባና ብድር ማኅበር" : "Melhik SACCO", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+              Text(am ? "መልሕቅ|MELHIK" : "MELHIK|መልሕቅ", style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               Text(am ? "«የነገ ዕረፍትዎ፤ የዛሬ ምርጫዎ ነው»" : "«Your Tomorrow's Rest; Is Today's Choice»", style: const TextStyle(color: Colors.amberAccent, fontSize: 12)),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(am ? "ወደ ሂሳብዎ ይግቡ (Member Login)" : "Member Login", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0B6E4F))),
+                    Row(children: [
+                      Expanded(child: ElevatedButton(onPressed: () => setState(() { isSignUp = false; msg = ""; }), style: ElevatedButton.styleFrom(backgroundColor: !isSignUp ? const Color(0xFF0B6E4F) : Colors.grey.shade200, foregroundColor: !isSignUp ? Colors.white : Colors.black), child: Text(am ? "ግባ (Sign In)" : "Sign In"))),
+                      const SizedBox(width: 8),
+                      Expanded(child: ElevatedButton(onPressed: () => setState(() { isSignUp = true; msg = ""; }), style: ElevatedButton.styleFrom(backgroundColor: isSignUp ? const Color(0xFF0B6E4F) : Colors.grey.shade200, foregroundColor: isSignUp ? Colors.white : Colors.black), child: Text(am ? "ተመዝገብ (Sign Up)" : "Sign Up"))),
+                    ]),
                     const SizedBox(height: 14),
-                    TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: am ? "ስልክ ቁጥር" : "Phone", prefixIcon: const Icon(Icons.phone), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-                    const SizedBox(height: 12),
-                    TextField(controller: _pin, obscureText: true, maxLength: 4, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: am ? "ባለ 4 አሃዝ PIN" : "4-Digit PIN", prefixIcon: const Icon(Icons.lock), counterText: "", border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-                    if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.red, fontSize: 12)),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _go, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), child: Text(am ? "ግባ (Login)" : "Sign In", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                    if (isSignUp) ...[
+                      TextField(controller: _name, decoration: InputDecoration(labelText: am ? "ሙሉ ስም (ከነአያት)" : "Full Name", prefixIcon: const Icon(Icons.person), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+                      const SizedBox(height: 10),
+                      TextField(controller: _idNum, decoration: InputDecoration(labelText: am ? "የመታወቂያ ቁጥር (ፋይዳ / ቀበሌ)" : "ID Number", prefixIcon: const Icon(Icons.badge), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+                      const SizedBox(height: 10),
+                    ],
+                    TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: am ? "ስልክ ቁጥር" : "Phone Number", prefixIcon: const Icon(Icons.phone), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(onPressed: () { _pin.text = "1234"; _go(); }, icon: const Icon(Icons.fingerprint, color: Color(0xFF0B6E4F)), label: Text(am ? "በጣት አሻራ ይግቡ" : "Fingerprint Login", style: const TextStyle(color: Color(0xFF0B6E4F)))),
+                    TextField(controller: _pin, obscureText: true, maxLength: 4, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: am ? "ባለ 4 አሃዝ PIN ይፍጠሩ/ያስገቡ" : "4-Digit PIN", prefixIcon: const Icon(Icons.lock), counterText: "", border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+                    if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: const TextStyle(color: Colors.red, fontSize: 12))),
+                    const SizedBox(height: 14),
+                    ElevatedButton(
+                      onPressed: _submit,
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+                      child: Text(isSignUp ? (am ? "አዲስ አባል ሆኜ ልመዝገብ" : "Register Now") : (am ? "ግባ (Sign In)" : "Sign In"), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
                   ],
                 ),
               ),
