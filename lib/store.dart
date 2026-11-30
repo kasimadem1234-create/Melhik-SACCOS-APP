@@ -19,18 +19,13 @@ class LoanReq {
 }
 
 class AppStore {
+  // የአንተ የአድሚን አካውንት ብቻ (ምንም የምሳሌ ተጠቃሚ የለም)
   static final List<Member> members = [
-    Member("መላክ ተካልኝ (Admin)", "0920714309", "1234", "ID-001", status: "Active", regSav: 18500, volSav: 4000, shares: 5),
-    Member("አበበ ከበደ", "0911223344", "1111", "ID-002", status: "Pending", regSav: 500, shares: 1),
+    Member("መላክ ተካልኝ (Admin)", "0920714309", "1234", "ADMIN-01", status: "Active", regSav: 0, volSav: 0, shares: 0),
   ];
 
-  static final List<TxItem> txs = [
-    TxItem("አበበ ከበደ", "0911223344", "መነሻ ክፍያ (2,530 ብር)", 2530, "Telebirr", "TXN987654", status: "Pending"),
-  ];
-
-  static final List<LoanReq> loans = [
-    LoanReq("አበበ ከበደ", "0911223344", 15000, 12, "ዳዊት ኃይሉ (0912345678)", status: "Pending"),
-  ];
+  static final List<TxItem> txs = [];
+  static final List<LoanReq> loans = [];
 
   static Member? currentUser;
   static bool isAdmin() => currentUser?.phone == "0920714309";
