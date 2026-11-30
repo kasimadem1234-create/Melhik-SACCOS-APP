@@ -17,9 +17,12 @@ class _LoginPageState extends State<LoginPage> {
   String err = "";
 
   void _login() {
-    final p = _phone.text.trim();
+    String raw = _phone.text.trim();
+    if (raw.startsWith('0')) raw = raw.substring(1);
+    final fullPhone = raw.startsWith('+251') ? raw : '+251$raw';
     final pin = _pin.text.trim();
-    final found = AppStore.members.where((m) => (m.phone == p || m.memberId == p) && m.pin == pin).toList();
+
+    final found = AppStore.members.where((m) => (m.phone == fullPhone || m.memberId == raw) && m.pin == pin).toList();
     if (found.isNotEmpty) {
       AppStore.currentUser = found.first;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(am: widget.am)));
@@ -49,7 +52,11 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(am ? "ወደ ሂሳብዎ ይግቡ (Sign In)" : "Member Sign In", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0B6E4F))),
                 const SizedBox(height: 12),
-                TextField(controller: _phone, decoration: InputDecoration(labelText: am ? "ስልክ ቁጥር ወይም መለያ (MLK-...)" : "Phone or Member ID", prefixIcon: const Icon(Icons.person), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+                TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(labelText: am ? "ስልክ ቁጥር (9XXXXXXXX)" : "Phone (9XXXXXXXX)", prefixText: "+251 ", prefixIcon: const Icon(Icons.phone), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                ),
                 const SizedBox(height: 10),
                 TextField(controller: _pin, obscureText: true, maxLength: 4, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: am ? "ባለ 4 አሃዝ PIN" : "4-Digit PIN", prefixIcon: const Icon(Icons.lock), counterText: "", border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
                 if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.red, fontSize: 12)),
@@ -59,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
                 OutlinedButton.icon(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegisterFlowPage(am: am))),
                   icon: const Icon(Icons.person_add, color: Color(0xFF0B6E4F)),
-                  label: Text(am ? "አዲስ አባል ነኝ (Sign Up - 6 Steps)" : "New Member Registration", style: const TextStyle(color: Color(0xFF0B6E4F), fontWeight: FontWeight.bold)),
+                  label: Text(am ? "አዲስ አባል ነኝ (Sign Up)" : "New Member Registration", style: const TextStyle(color: Color(0xFF0B6E4F), fontWeight: FontWeight.bold)),
                 ),
               ]),
             ),
