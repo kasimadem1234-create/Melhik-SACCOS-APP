@@ -1,28 +1,37 @@
 class Member {
-  String memberId, name, fatherName, grandName, gender, phone, faydaId, job, nextOfKin, pin, status;
+  String memberId, name, gender, dob, maritalStatus, phone, faydaId, region, subCity, woreda, houseNo;
+  String eduLevel, jobSector, orgName, jobTitle, beneficiaryName, beneficiaryRel, pin, status;
   bool faydaVerified;
-  double monthlyPlan, regSav, volSav, loanBal;
-  int shares;
+  double monthlyIncome, monthlyPlan, regSav, volSav, loanBal;
+  int shares, beneficiaryShare;
 
   Member({
-    required this.memberId, required this.name, this.fatherName = '', this.grandName = '',
-    this.gender = 'ወንድ (Male)', required this.phone, this.faydaId = '', this.faydaVerified = false,
-    this.job = '', this.nextOfKin = '', required this.pin, this.status = 'Active',
-    this.monthlyPlan = 500, this.regSav = 0, this.volSav = 0, this.shares = 0, this.loanBal = 0,
+    required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '',
+    this.maritalStatus = 'ያላገባ/ች', required this.phone, this.faydaId = '', this.faydaVerified = false,
+    this.region = 'አዲስ አበባ', this.subCity = '', this.woreda = '', this.houseNo = '',
+    this.eduLevel = '', this.jobSector = 'የግል ድርጅት', this.orgName = '', this.jobTitle = '',
+    this.beneficiaryName = '', this.beneficiaryRel = '', this.beneficiaryShare = 100,
+    required this.pin, this.status = 'Active', this.monthlyIncome = 0,
+    this.monthlyPlan = 500, this.regSav = 0, this.volSav = 0, this.shares = 1, this.loanBal = 0,
   });
 }
 
 class TxItem {
-  String memberName, phone, type, method, refId, status;
+  String memberName, phone, type, method, refId, status, date;
   double amount;
-  TxItem(this.memberName, this.phone, this.type, this.amount, this.method, this.refId, {this.status = 'Pending'});
+  TxItem(this.memberName, this.phone, this.type, this.amount, this.method, this.refId, {this.status = 'Pending', this.date = '2019 ዓ.ም'});
 }
 
 class LoanReq {
-  String memberName, phone, guarantor, status;
-  double amount;
+  String memberName, memberId, phone, jobType, housingType, purpose, guarantor, hasOtherDebt, status;
+  double amount, netSalary;
   int months;
-  LoanReq(this.memberName, this.phone, this.amount, this.months, this.guarantor, {this.status = 'Pending'});
+  LoanReq({
+    required this.memberName, required this.memberId, required this.phone,
+    required this.amount, required this.months, required this.purpose,
+    required this.guarantor, this.jobType = 'የግል ድርጅት', this.housingType = 'የኪራይ',
+    this.netSalary = 0, this.hasOtherDebt = 'የለም', this.status = 'Pending',
+  });
 }
 
 class AppStore {
@@ -32,16 +41,21 @@ class AppStore {
   static double totalOrgLoans = 600000;
 
   static final List<Member> members = [
-    Member(memberId: "MLK-001", name: "መላክ", fatherName: "ተካልኝ", grandName: "እንየው", gender: "ወንድ (Male)", phone: "+251920714309", faydaId: "1234567890123456", faydaVerified: true, pin: "1234", status: "Active"),
+    Member(
+      memberId: "MLK-001", name: "መላክ ተካልኝ እንየው", gender: "ወንድ", phone: "+251920714309",
+      faydaId: "1234567890123456", faydaVerified: true, region: "አዲስ አበባ", subCity: "ለሚ ኩራ",
+      woreda: "10", jobSector: "የግል", beneficiaryName: "ቤተሰብ", beneficiaryRel: "ወላጅ",
+      pin: "1234", status: "Active",
+    ),
   ];
 
   static final List<TxItem> txs = [];
   static final List<LoanReq> loans = [];
   static Member? currentUser;
 
-  static bool isAdmin() => currentUser?.phone == "+251920714309" || currentUser?.phone == "0920714309";
+  static bool isAdmin() => currentUser?.phone == "+251920714309";
 
-  // ቅርጸት: መለያ,ስም,ጾታ,ስልክ(+251...),ፋይዳ(16አሃዝ),PIN,ቁጠባ,ሼር,ብድር
+  // ቅርጸት: መለያ,ሙሉ_ስም,ጾታ,ስልክ,ፋይዳ(16አሃዝ),PIN,ቁጠባ,ሼር,ብድር
   static int importFromCsv(String csvText) {
     int count = 0;
     for (var line in csvText.split('\n')) {
@@ -52,24 +66,14 @@ class AppStore {
         final fid = p.elementAt(4).trim();
         final idx = members.indexWhere((m) => m.phone == ph);
         final m = Member(
-          memberId: p.elementAt(0).trim(),
-          name: p.elementAt(1).trim(),
-          gender: p.elementAt(2).trim(),
-          phone: ph,
-          faydaId: fid,
-          faydaVerified: fid.length == 16,
-          pin: p.elementAt(5).trim(),
+          memberId: p.elementAt(0).trim(), name: p.elementAt(1).trim(), gender: p.elementAt(2).trim(),
+          phone: ph, faydaId: fid, faydaVerified: fid.length == 16, pin: p.elementAt(5).trim(),
           regSav: double.tryParse(p.elementAt(6).trim()) ?? 0,
-          shares: int.tryParse(p.elementAt(7).trim()) ?? 0,
+          shares: int.tryParse(p.elementAt(7).trim()) ?? 1,
           loanBal: p.length > 8 ? (double.tryParse(p.elementAt(8).trim()) ?? 0) : 0,
           status: 'Active',
         );
-        if (idx >= 0) {
-          members.removeAt(idx);
-          members.insert(idx, m);
-        } else {
-          members.add(m);
-        }
+        if (idx >= 0) { members.removeAt(idx); members.insert(idx, m); } else { members.add(m); }
         count++;
       }
     }
