@@ -1,13 +1,15 @@
+import 'package:flutter/material.dart';
+
 class Member {
-  String memberId, name, gender, maritalStatus, phone, faydaId, region, subCity, woreda;
+  String memberId, name, dob, gender, maritalStatus, phone, faydaId, region, subCity, woreda;
   String orgName, jobTitle, beneficiaryName, beneficiaryRel, pin, status;
   bool faydaVerified;
   double monthlyIncome, monthlyPlan, regSav, volSav, childSav, loanBal;
   int shares;
 
   Member({
-    required this.memberId, required this.name, this.gender = 'ወንድ', this.maritalStatus = 'ያላገባ/ች',
-    required this.phone, this.faydaId = '', this.faydaVerified = false,
+    required this.memberId, required this.name, this.dob = '', this.gender = 'ወንድ',
+    this.maritalStatus = 'ያላገባ/ች', required this.phone, this.faydaId = '', this.faydaVerified = false,
     this.region = 'አዲስ አበባ', this.subCity = '', this.woreda = '',
     this.orgName = '', this.jobTitle = '', this.beneficiaryName = '', this.beneficiaryRel = '',
     required this.pin, this.status = 'Active', this.monthlyIncome = 0,
@@ -42,6 +44,8 @@ class LoanReq {
 }
 
 class AppStore {
+  static final ValueNotifier<bool> isAmharic = ValueNotifier<bool>(true);
+
   static int totalOrgMembers = 150;
   static double totalOrgCapital = 1250000;
   static double totalOrgSavings = 850000;
@@ -50,9 +54,10 @@ class AppStore {
 
   static final List<Member> members = [
     Member(
-      memberId: "MLK-001", name: "መላክ ተካልኝ እንየው", gender: "ወንድ", phone: "+251920714309",
-      faydaId: "1234567890123456", faydaVerified: true, region: "አዲስ አበባ", subCity: "ለሚ ኩራ",
-      woreda: "10", orgName: "መልሕቅ SACCO", jobTitle: "አስተዳዳሪ", beneficiaryName: "ቤተሰብ",
+      memberId: "MLK-001", name: "መላክ ተካልኝ እንየው", dob: "1988-05-12", gender: "ወንድ",
+      phone: "+251920714309", faydaId: "1234 5678 9012 3456", faydaVerified: true,
+      region: "አዲስ አበባ", subCity: "ለሚ ኩራ", woreda: "ወረዳ 10",
+      orgName: "መልሕቅ SACCO", jobTitle: "አስተዳዳሪ", beneficiaryName: "ቤተሰብ",
       beneficiaryRel: "ወላጅ", pin: "1234", status: "Active",
     ),
   ];
@@ -74,7 +79,7 @@ class AppStore {
         final idx = members.indexWhere((m) => m.phone == ph);
         final m = Member(
           memberId: p.elementAt(0).trim(), name: p.elementAt(1).trim(), gender: p.elementAt(2).trim(),
-          phone: ph, faydaId: fid, faydaVerified: fid.length == 16, pin: p.elementAt(5).trim(),
+          phone: ph, faydaId: fid, faydaVerified: fid.replaceAll(' ', '').length == 16, pin: p.elementAt(5).trim(),
           regSav: double.tryParse(p.elementAt(6).trim()) ?? 0,
           shares: int.tryParse(p.elementAt(7).trim()) ?? 0,
           loanBal: p.length > 8 ? (double.tryParse(p.elementAt(8).trim()) ?? 0) : 0,
