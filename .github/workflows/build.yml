@@ -23,14 +23,12 @@ jobs:
           cp $GITHUB_WORKSPACE/Logo.png assets/logo.png
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png/g' pubspec.yaml
-          printf "\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n" >> android/app/build.gradle.kts || true
-          printf "\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n" >> android/app/build.gradle || true
           cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          flutter build apk --release
+          flutter build apk --release --no-shrink
           mkdir -p $GITHUB_WORKSPACE/out
           cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/out/
       - uses: actions/upload-artifact@v4
