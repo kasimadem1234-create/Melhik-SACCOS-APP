@@ -16,6 +16,7 @@ jobs:
           mkdir -p /tmp/melhik_build
           cd /tmp/melhik_build
           flutter create . --project-name melhik_sacco
+          flutter pub add image_picker
           rm -rf lib
           cp -r $GITHUB_WORKSPACE/lib .
           mkdir -p assets
