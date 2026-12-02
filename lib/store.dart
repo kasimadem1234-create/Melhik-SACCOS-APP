@@ -18,6 +18,10 @@ class Member {
 class TxItem {
   String memberName, phone, category, savingType, refId, screenshotPath, status, date;
   double savingAmount, serviceFee;
+
+  String get type => category;
+  double get amount => savingAmount;
+
   TxItem({
     required this.memberName, required this.phone, required this.category,
     this.savingType = 'መደበኛ ቁጠባ', required this.savingAmount, this.serviceFee = 0,
