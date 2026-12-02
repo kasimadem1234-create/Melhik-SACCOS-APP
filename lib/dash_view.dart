@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'store.dart';
 
 class DashView extends StatefulWidget {
@@ -9,68 +11,63 @@ class DashView extends StatefulWidget {
 
 class _DashViewState extends State<DashView> {
   bool hide = false;
-  String activeInline = ""; // Inline መክፈቻ (pay, org, alerts)
-  String payType = "ወርሐዊ ቁጠባ (530 ብር)";
-  final _amtCtrl = TextEditingController(text: "530");
+  String activeInline = "";
+  String category = "መደበኛ ቁጠባ";
+  final _amtCtrl = TextEditingController();
   final _refCtrl = TextEditingController();
+  String pickedImgPath = "";
+  String payErr = "";
+
+  Future<void> _pickReceipt() async {
+    final img = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (img != null) setState(() => pickedImgPath = img.path);
+  }
 
   @override
   Widget build(BuildContext context) {
     final u = AppStore.currentUser!;
-    double total = u.regSav + u.volSav;
+    double total = u.regSav;
     double maxLoan = (total * 3) > 100000 ? 100000 : (total * 3);
 
     return Container(
-      color: const Color(0xFF0D111C), // Dark Navy Fintech Background
+      color: const Color(0xFF0D111C),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text("ሰላም፣ ${u.name}!", style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              Text("ሰላም፣ ${u.name}!", style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
               Text(u.status == 'Pending' ? "⏳ ምዝገባዎ ማረጋገጫ ይጠብቃል" : "✅ የመልሕቅ SACCO ንቁ አባል", style: TextStyle(color: u.status == 'Pending' ? Colors.amber : Colors.greenAccent, fontSize: 11)),
             ]),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/logo.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const Icon(Icons.anchor, color: Colors.amberAccent))),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/logo.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const Icon(Icons.anchor, color: Color(0xFFD4AF37)))),
           ]),
-          const SizedBox(height: 16),
-
-          // ዋና Gradient Card (Fintech Style)
+          const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF0B6E4F), Color(0xFF1B4332), Color(0xFF2D6A4F)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: const Color(0xFF0B6E4F).withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 6))],
+              gradient: const LinearGradient(colors: [Color(0xFF0B6E4F), Color(0xFF1B4332)]),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Row(children: [
-                  _badge(u.memberId),
-                  const SizedBox(width: 6),
-                  if (u.faydaVerified) _badge("Fayda Verified ✓"),
-                ]),
-                IconButton(icon: Icon(hide ? Icons.visibility_off : Icons.visibility, color: Colors.amberAccent, size: 20), onPressed: () => setState(() => hide = !hide)),
+                Row(children: [_badge(u.memberId), const SizedBox(width: 6), if (u.faydaVerified) _badge("Fayda ✓")]),
+                IconButton(icon: Icon(hide ? Icons.visibility_off : Icons.visibility, color: const Color(0xFFD4AF37), size: 20), onPressed: () => setState(() => hide = !hide)),
               ]),
-              const SizedBox(height: 8),
-              const Text("ጠቅላላ የቁጠባ ሂሳብ", style: TextStyle(color: Colors.white70, fontSize: 12)),
-              Text(hide ? "ETB ••••••" : "ETB ${total.toStringAsFixed(2)}", style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10),
+              const Text("መደበኛ የቁጠባ ሂሳብ (Regular Savings)", style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(hide ? "ETB ••••••" : "ETB ${total.toStringAsFixed(2)}", style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+              const Divider(color: Colors.white24, height: 18),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text("ዕጣ/ሼር: ${u.shares} (${u.shares * 1000} ብር)", style: const TextStyle(color: Colors.amberAccent, fontSize: 12, fontWeight: FontWeight.bold)),
-                Text("የብድር አቅም: ${maxLoan.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.amberAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text("ዕጣ/ሼር: ${u.shares} (${u.shares * 1000} ብር)", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12, fontWeight: FontWeight.bold)),
+                Text("የብድር አቅም: ${maxLoan.toStringAsFixed(0)} ብር", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12, fontWeight: FontWeight.bold)),
               ]),
             ]),
           ),
-
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text("ፈጣን አገልግሎቶች (Quick Actions)", style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-            if (activeInline.isNotEmpty)
-              GestureDetector(onTap: () => setState(() => activeInline = ""), child: const Text("ዝጋ ✕", style: TextStyle(color: Colors.amberAccent, fontSize: 12, fontWeight: FontWeight.bold))),
+            const Text("ፈጣን አገልግሎቶች", style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15, fontWeight: FontWeight.bold)),
+            if (activeInline.isNotEmpty) GestureDetector(onTap: () => setState(() => activeInline = ""), child: const Text("ዝጋ ✕", style: TextStyle(color: Colors.amberAccent, fontSize: 12))),
           ]),
-          const SizedBox(height: 12),
-
-          // 6 Inline Quick Action Tiles
+          const SizedBox(height: 10),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -79,29 +76,29 @@ class _DashViewState extends State<DashView> {
             crossAxisSpacing: 10,
             childAspectRatio: 1.05,
             children: [
-              _qTile(Icons.savings, "ቁጠባ ክፈል", () => _openPay("ወርሐዊ ቁጠባ (530 ብር)", "530")),
-              _qTile(Icons.pie_chart, "ሼር ግዛ", () => _openPay("የዕጣ/ሼር ግዢ (1,000 ብር)", "1000")),
-              _qTile(Icons.person_add, "መመዝገቢያ", () => _openPay("መነሻ ክፍያ (2,530 ብር)", "2530")),
-              _qTile(Icons.payments, "ብድር መልስ", () => _openPay("የብድር መመለሻ", "1000")),
+              _qTile(Icons.savings, "ቁጠባ ክፈል", () => _openPay("መደበኛ ቁጠባ")),
+              _qTile(Icons.pie_chart, "ሼር ግዛ", () => _openPay("የዕጣ/ሼር ግዢ")),
+              _qTile(Icons.person_add, "መመዝገቢያ ክፈል", () => _openPay("የመመዝገቢያ ክፍያ")),
+              _qTile(Icons.payments, "ብድር መልስ", () => _openPay("የብድር መመለሻ")),
               _qTile(Icons.account_balance, "የማኅበሩ ካፒታል", () => setState(() => activeInline = activeInline == "org" ? "" : "org")),
-              _qTile(Icons.notifications_active, "ማሳወቂያዎች", () => setState(() => activeInline = activeInline == "alerts" ? "" : "alerts")),
+              _qTile(Icons.info_outline, "መመሪያና ያግኙን", () => setState(() => activeInline = activeInline == "info" ? "" : "info")),
             ],
           ),
-
-          // Inline የሚከፈት ፓነል (ገጹ ሳይቀየር እዚያው የሚሰራ)
           if (activeInline == "pay") _inlinePayCard(u),
           if (activeInline == "org") _inlineOrgCard(),
-          if (activeInline == "alerts") _inlineAlertsCard(),
+          if (activeInline == "info") _inlineInfoCard(),
         ],
       ),
     );
   }
 
-  void _openPay(String type, String defaultAmt) {
+  void _openPay(String cat) {
     setState(() {
       activeInline = "pay";
-      payType = type;
-      _amtCtrl.text = defaultAmt;
+      category = cat;
+      _amtCtrl.clear();
+      pickedImgPath = "";
+      payErr = "";
     });
   }
 
@@ -114,64 +111,99 @@ class _DashViewState extends State<DashView> {
       child: Container(
         decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF0B6E4F).withOpacity(0.25), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: Colors.amberAccent, size: 22)),
+          Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF0B6E4F).withOpacity(0.3), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: const Color(0xFFD4AF37), size: 22)),
           const SizedBox(height: 6),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
   }
 
   Widget _inlinePayCard(Member u) {
+    bool isSavings = category == "መደበኛ ቁጠባ";
+    double entered = double.tryParse(_amtCtrl.text) ?? 0;
+
     return Container(
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.amberAccent.withOpacity(0.5))),
+      decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFD4AF37))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text("💸 $payType", style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold)),
-        const Text("CBE: 1000XXXXXXXXX | Telebirr: +251920714309", style: const TextStyle(color: Colors.white60, fontSize: 11)),
-        const SizedBox(height: 8),
-        TextField(controller: _amtCtrl, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "መጠን (ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        Text("💸 $category", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 15)),
+        const Text("CBE: 1000XXXXXXXXX | Telebirr: +251920714309", style: TextStyle(color: Colors.white60, fontSize: 11)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _amtCtrl,
+          style: const TextStyle(color: Colors.white),
+          keyboardType: TextInputType.number,
+          onChanged: (_) => setState(() => payErr = ""),
+          decoration: InputDecoration(
+            labelText: isSavings ? "የመደበኛ ቁጠባ መጠን (ከ500 - 10,000 ብር)" : "የክፍያ መጠን (ብር)",
+            labelStyle: const TextStyle(color: Colors.white70),
+            enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
+          ),
+        ),
+        if (isSavings && entered > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text("ℹ️ የቁጠባ ሂሳብ: ${entered.toStringAsFixed(0)} ብር + 30 ብር የሥራ ማስኬጃ = ጠቅላላ የሚከፈል ${(entered + 30).toStringAsFixed(0)} ብር (30 ብሩ ቁጠባ ላይ አይታሰብም)", style: const TextStyle(color: Colors.amberAccent, fontSize: 11)),
+          ),
         const SizedBox(height: 8),
         TextField(controller: _refCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "የደረሰኝ ቁጥር (FT... / TXN...)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _pickReceipt,
+          icon: const Icon(Icons.image, color: Color(0xFFD4AF37)),
+          label: Text(pickedImgPath.isEmpty ? "የክፍያ ደረሰኝ ስክሪንሾት አያይዝ (Attach Screenshot)" : "✅ ስክሪንሾት ተያይዟል", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
+        ),
+        if (pickedImgPath.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(pickedImgPath), height: 100, fit: BoxFit.cover))),
+        if (payErr.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(payErr, style: const TextStyle(color: Colors.redAccent, fontSize: 12))),
         const SizedBox(height: 10),
         ElevatedButton(
           onPressed: () {
-            final a = double.tryParse(_amtCtrl.text) ?? 0;
-            if (a > 0 && _refCtrl.text.isNotEmpty) {
-              setState(() { AppStore.txs.add(TxItem(u.name, u.phone, payType, a, "Telebirr/CBE", _refCtrl.text.trim())); _refCtrl.clear(); activeInline = ""; });
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("✅ ደረሰኝዎ ለአድሚን ተልኳል!")));
+            if (isSavings && (entered < 500 || entered > 10000)) {
+              setState(() => payErr = "መደበኛ ቁጠባ ከ500 እስከ 10,000 ብር መሆን አለበት!");
+              return;
+            }
+            if (entered > 0 && _refCtrl.text.isNotEmpty) {
+              setState(() {
+                AppStore.txs.add(TxItem(
+                  memberName: u.name, phone: u.phone, category: category,
+                  savingType: "መደበኛ ቁጠባ", savingAmount: entered, serviceFee: isSavings ? 30 : 0,
+                  refId: _refCtrl.text.trim(), screenshotPath: pickedImgPath,
+                ));
+                _refCtrl.clear(); pickedImgPath = ""; activeInline = "";
+              });
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("✅ ደረሰኝዎ እና ስክሪንሾቱ ለአድሚን ተልኳል!")));
             }
           },
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: Colors.white),
-          child: const Text("ደረሰኝ ላክ (Submit)"),
-        ),
-      ]),
-    );
-  }
-
-  Widget _inlineOrgCard() {
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.greenAccent.withOpacity(0.4))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text("🏛 የመልሕቅ SACCO አጠቃላይ ካፒታል", style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold)),
-        const Divider(color: Colors.white12),
-        Text("• ጠቅላላ አባላት፦ ${AppStore.totalOrgMembers}+ አባላት", style: const TextStyle(color: Colors.white, fontSize: 12)),
-        Text("• ጠቅላላ ካፒታል፦ ${AppStore.totalOrgCapital.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
-        Text("• ጠቅላላ ቁጠባ፦ ${AppStore.totalOrgSavings.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
-        Text("• የተሰራጨ ብድር፦ ${AppStore.totalOrgLoans.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
-      ]),
-    );
-  }
-
-  Widget _inlineAlertsCard() {
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14)),
-child: const Text("🔔 ማሳወቂያ፦ ወርሐዊ ቁጠባዎን በየወሩ እስከ 10ኛው ቀን ድረስ በመፈጸም የብድር ብቁነትዎን ያረጋግጡ።", style: TextStyle(color: Colors.white70, fontSize: 12)),
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)),
+child: const Text("ደረሰኝ ላክ (Submit)", style: TextStyle(fontWeight: FontWeight.bold)),
+),
+]),
+);
+}
+Widget _inlineOrgCard() {
+return Container(
+margin: const EdgeInsets.only(top: 14),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.greenAccent.withOpacity(0.4))),
+child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+const Text("🏛 የመልሕቅ SACCO አጠቃላይ ካፒታል", style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+const Divider(color: Colors.white12),
+Text("• ጠቅላላ አባላት፦ ${AppStore.totalOrgMembers}+ አባላት", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• ጠቅላላ ካፒታል፦ ${AppStore.totalOrgCapital.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• ጠቅላላ ቁጠባ፦ ${AppStore.totalOrgSavings.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• የተሰራጨ ብድር፦ ${AppStore.totalOrgLoans.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+]),
+);
+}
+Widget _inlineInfoCard() {
+return Container(
+margin: const EdgeInsets.only(top: 14),
+padding: const EdgeInsets.all(14),
+decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14)),
+child: const Text("📞 ያግኙን፦ +251920714309 / +251912720531\n• የብድር ወለድ፦ 12% Reducing Balance (ለ6 ወር የቆጠቡትን 3 እጥፍ እስከ 100,000 ብር)", style: TextStyle(color: Colors.white70, fontSize: 12)),
 );
 }
 }
