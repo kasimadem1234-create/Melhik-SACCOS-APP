@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'store.dart';
 
@@ -27,7 +28,7 @@ class _DashViewState extends State<DashView> {
   Widget build(BuildContext context) {
     final u = AppStore.currentUser!;
     double total = u.regSav;
-    double maxLoan = (total * 3) > 100000 ? 100000 : (total * 3);
+    double maxLoan = u.loanCapacity;
 
     return Container(
       color: const Color(0xFF0D111C),
@@ -35,13 +36,14 @@ class _DashViewState extends State<DashView> {
         padding: const EdgeInsets.all(16),
         children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text("ሰላም፣ ${u.name}!", style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              Text(u.status == 'Pending' ? "⏳ ምዝገባዎ ማረጋገጫ ይጠብቃል" : "✅ የመልሕቅ SACCO ንቁ አባል", style: TextStyle(color: u.status == 'Pending' ? Colors.amber : Colors.greenAccent, fontSize: 11)),
-            ]),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text("ሰላም፣ ${u.name}!", style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              Text("${u.memberId} | ጾታ: ${u.gender} | ዕድሜ: ${u.age} ዓመት", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold)),
+            ])),
             ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/logo.png', width: 38, height: 38, errorBuilder: (_, __, ___) => const Icon(Icons.anchor, color: Color(0xFFD4AF37)))),
           ]),
           const SizedBox(height: 14),
+
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -62,12 +64,14 @@ class _DashViewState extends State<DashView> {
               ]),
             ]),
           ),
+
           const SizedBox(height: 18),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             const Text("ፈጣን አገልግሎቶች", style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15, fontWeight: FontWeight.bold)),
             if (activeInline.isNotEmpty) GestureDetector(onTap: () => setState(() => activeInline = ""), child: const Text("ዝጋ ✕", style: TextStyle(color: Colors.amberAccent, fontSize: 12))),
           ]),
           const SizedBox(height: 10),
+
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -84,6 +88,7 @@ class _DashViewState extends State<DashView> {
               _qTile(Icons.info_outline, "መመሪያና ያግኙን", () => setState(() => activeInline = activeInline == "info" ? "" : "info")),
             ],
           ),
+
           if (activeInline == "pay") _inlinePayCard(u),
           if (activeInline == "org") _inlineOrgCard(),
           if (activeInline == "info") _inlineInfoCard(),
@@ -135,9 +140,10 @@ class _DashViewState extends State<DashView> {
           controller: _amtCtrl,
           style: const TextStyle(color: Colors.white),
           keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() => payErr = ""),
           decoration: InputDecoration(
-            labelText: isSavings ? "የመደበኛ ቁጠባ መጠን (ከ500 - 10,000 ብር)" : "የክፍያ መጠን (ብር)",
+            labelText: isSavings ? "የመደበኛ ቁጠባ መጠን (500 - 10,000 ብር)" : "የክፍያ መጠን (ብር)",
             labelStyle: const TextStyle(color: Colors.white70),
             enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
           ),
@@ -153,7 +159,7 @@ class _DashViewState extends State<DashView> {
         OutlinedButton.icon(
           onPressed: _pickReceipt,
           icon: const Icon(Icons.image, color: Color(0xFFD4AF37)),
-          label: Text(pickedImgPath.isEmpty ? "የክፍያ ደረሰኝ ስክሪንሾት አያይዝ (Attach Screenshot)" : "✅ ስክሪንሾት ተያይዟል", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
+          label: Text(pickedImgPath.isEmpty ? "የክፍያ ደረሰኝ ስክሪንሾት አያይዝ" : "✅ ስክሪንሾት ተያይዟል", style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12)),
         ),
         if (pickedImgPath.isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 6), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(File(pickedImgPath), height: 100, fit: BoxFit.cover))),
@@ -169,7 +175,7 @@ class _DashViewState extends State<DashView> {
               setState(() {
                 AppStore.txs.add(TxItem(
                   memberName: u.name, phone: u.phone, category: category,
-                  savingType: "መደበኛ ቁጠባ", savingAmount: entered, serviceFee: isSavings ? 30 : 0,
+                  savingAmount: entered, serviceFee: isSavings ? 30 : 0,
                   refId: _refCtrl.text.trim(), screenshotPath: pickedImgPath,
                 ));
                 _refCtrl.clear(); pickedImgPath = ""; activeInline = "";
@@ -177,7 +183,7 @@ class _DashViewState extends State<DashView> {
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("✅ ደረሰኝዎ እና ስክሪንሾቱ ለአድሚን ተልኳል!")));
             }
           },
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)),
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)),
 child: const Text("ደረሰኝ ላክ (Submit)", style: TextStyle(fontWeight: FontWeight.bold)),
 ),
 ]),
@@ -189,12 +195,12 @@ margin: const EdgeInsets.only(top: 14),
 padding: const EdgeInsets.all(14),
 decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.greenAccent.withOpacity(0.4))),
 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-const Text("🏛 የመልሕቅ SACCO አጠቃላይ ካፒታል", style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+const Text("🏛 የመልሕቅ SACCO አጠቃላይ ካፒታል (Auto-Linked)", style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
 const Divider(color: Colors.white12),
-Text("• ጠቅላላ አባላት፦ ${AppStore.totalOrgMembers}+ አባላት", style: const TextStyle(color: Colors.white, fontSize: 12)),
-Text("• ጠቅላላ ካፒታል፦ ${AppStore.totalOrgCapital.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
-Text("• ጠቅላላ ቁጠባ፦ ${AppStore.totalOrgSavings.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
-Text("• የተሰራጨ ብድር፦ ${AppStore.totalOrgLoans.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• ንቁ አባላት ብዛት፦ ${AppStore.activeMembersCount} አባላት", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• ጠቅላላ ካፒታል፦ ${AppStore.linkedTotalCapital.toStringAsFixed(2)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• ጠቅላላ ቁጠባ፦ ${AppStore.linkedTotalSavings.toStringAsFixed(2)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
+Text("• የተሰራጨ ቀሪ ብድር፦ ${AppStore.linkedTotalLoans.toStringAsFixed(2)} ብር", style: const TextStyle(color: Colors.white, fontSize: 12)),
 ]),
 );
 }
@@ -203,7 +209,7 @@ return Container(
 margin: const EdgeInsets.only(top: 14),
 padding: const EdgeInsets.all(14),
 decoration: BoxDecoration(color: const Color(0xFF171D2D), borderRadius: BorderRadius.circular(14)),
-child: const Text("📞 ያግኙን፦ +251920714309 / +251912720531\n• የብድር ወለድ፦ 12% Reducing Balance (ለ6 ወር የቆጠቡትን 3 እጥፍ እስከ 100,000 ብር)", style: TextStyle(color: Colors.white70, fontSize: 12)),
+child: const Text("📞 ያግኙን፦ +251920714309 / +251912720531\n• የብድር ወለድ፦ 12% Reducing Balance | የቁጠባ ወለድ፦ 5%", style: TextStyle(color: Colors.white70, fontSize: 12)),
 );
 }
 }
