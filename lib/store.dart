@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class Member {
   String memberId, name, gender, dob, nationality, address, faydaId, phone, passportPhoto;
   String jobSector, kinName, kinDob, kinGender, kinFaydaId, kinPhone, kinRel, pin, status;
-  bool faydaVerified, initialPaymentVerified;
+  bool faydaVerified, initialPaymentVerified, hideBalances;
   double monthlyPlan, regSav, loanTaken, loanPaid, dividendEarned;
   int shares, age, kinAge;
 
@@ -14,15 +14,17 @@ class Member {
     this.jobSector = 'የግል ድርጅት ሠራተኛ', this.kinName = '', this.kinDob = '', this.kinAge = 25,
     this.kinGender = 'ሴት', this.kinFaydaId = '', this.kinPhone = '', this.kinRel = '',
     required this.pin, this.status = 'Active', this.initialPaymentVerified = false,
-    this.monthlyPlan = 500, this.regSav = 0, this.shares = 0, this.loanTaken = 0,
-    this.loanPaid = 0, this.dividendEarned = 0,
+    this.hideBalances = false, this.monthlyPlan = 500, this.regSav = 0, this.shares = 0,
+    this.loanTaken = 0, this.loanPaid = 0, this.dividendEarned = 0,
   });
 
-  double get loanBal => (loanTaken - loanPaid).clamp(0, 9999999);
+  double get loanBal => (loanTaken - loanPaid).clamp(0, 999999999);
   double get savingsInterest5 => regSav * 0.05;
   double get totalWithInterest => regSav + savingsInterest5;
   double get shareValue => shares * 1000.0;
-  double get loanCapacity => ((regSav * 3) > 100000 ? 100000 : (regSav * 3)).toDouble();
+  // የ100,000 ገደብ ተነስቷል — ከቁጠባው 3 እጥፍ (3x) ድረስ ብቻ
+  double get loanCapacity => regSav * 3.0;
+  bool get isEligibleGuarantor => status == 'Active' && regSav >= 2000 && loanBal == 0;
 }
 
 class TxItem {
@@ -46,15 +48,18 @@ class OrgLedgerItem {
 }
 
 class LoanReq {
-  String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName, status;
+  String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName;
+  String guarantorConsent; // Pending, Accepted, Declined
+  String status;
   double amount;
   int months;
-  String get guarantorInfo => "$guarantorName ($guarantorId)";
+  String get guarantorInfo => "$guarantorName ($guarantorId) - ዋስትና: $guarantorConsent";
 
   LoanReq({
     required this.appId, required this.memberName, required this.memberId, required this.phone,
-    this.loanType = 'መደበኛ ብድር', required this.amount, required this.months,
-    required this.purpose, required this.guarantorId, required this.guarantorName, this.status = 'Pending',
+    required this.loanType, required this.amount, required this.months,
+    required this.purpose, required this.guarantorId, required this.guarantorName,
+    this.guarantorConsent = 'Pending', this.status = 'Pending',
   });
 }
 
@@ -79,7 +84,13 @@ class AppStore {
       memberId: "MLK/SAV/00001", name: "መላክ ተካልኝ እንየው", gender: "ወንድ",
       dob: "1988-05-12", age: 38, address: "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10",
       faydaId: "1234 5678 9012 3456", faydaVerified: true, initialPaymentVerified: true,
-      phone: "+251920714309", pin: "1234", status: "Active", regSav: 20000, shares: 5,
+      phone: "+251920714309", pin: "1234", status: "Active", regSav: 25000, shares: 10,
+    ),
+    Member(
+      memberId: "MLK/SAV/00002", name: "አበበ ከበደ ታደሰ", gender: "ወንድ",
+      dob: "1990-02-10", age: 36, address: "አዲስ አበባ፣ ቦሌ",
+      faydaId: "9876 5432 1098 7654", faydaVerified: true, initialPaymentVerified: true,
+      phone: "+251912720531", pin: "1234", status: "Active", regSav: 15000, shares: 5,
     ),
   ];
 
