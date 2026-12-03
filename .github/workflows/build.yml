@@ -24,8 +24,8 @@ jobs:
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
-          sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.getByName("debug")\n            minifyEnabled false\n            shrinkResources false/g' android/app/build.gradle || true
-          sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false/g' android/app/build.gradle || true
+          echo "-dontwarn com.google.mlkit.vision.text.**" >> android/app/proguard-rules.pro
+          sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug\n            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"/g' android/app/build.gradle || true
           sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png/g' pubspec.yaml
           cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
