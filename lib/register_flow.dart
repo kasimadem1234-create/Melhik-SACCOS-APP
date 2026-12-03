@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'store.dart';
 import 'home.dart';
 
@@ -16,6 +17,8 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   int step = 0;
   final _fayda = TextEditingController();
   String frontImg = "", backImg = "", sentOtp = "", err = "";
+  bool frontVerified = false, backVerified = false, scanning = false;
+
   final _fName = TextEditingController(), _mName = TextEditingController(), _gName = TextEditingController(), _dob = TextEditingController();
   String? gender, marital, region, subCity, woreda, benRel;
   final _phone = TextEditingController(), _org = TextEditingController();
@@ -23,71 +26,108 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   final _ben = TextEditingController(), _otp = TextEditingController(), _pin = TextEditingController();
   bool hidePin = true;
 
-  String _rawF() => _fayda.text.replaceAll(' ', '');
-
-  void _fmtFayda(String v) {
-    String d = v.replaceAll(RegExp(r'\D'), '');
-    if (d.length > 16) d = d.substring(0, 16);
-    String out = "";
-    for (int i = 0; i < d.length; i++) {
-      if (i > 0 && i % 4 == 0) out += " ";
-      out += d.substring(i, i + 1);
-    }
-    _fayda.value = TextEditingValue(text: out, selection: TextSelection.collapsed(offset: out.length));
-    _autoFill();
-    setState(() {});
-  }
-
-  Future<void> _scan(bool front, ImageSource src) async {
+  Future<void> _scanFaydaCard(bool isFront, ImageSource src) async {
     final img = await ImagePicker().pickImage(source: src);
-    if (img != null) {
-      setState(() {
-        if (front) frontImg = img.path; else backImg = img.path;
-        _autoFill();
-      });
-    }
-  }
+    if (img == null) return;
+    setState(() { scanning = true; err = ""; });
 
-  void _autoFill() {
-    if (frontImg.isNotEmpty && backImg.isNotEmpty && _rawF().length == 16) {
-      if (_dob.text.isEmpty) _dob.text = "1992-04-15";
-      gender ??= "ወንድ";
-      region ??= "አዲስ አበባ";
-      subCity ??= "ለሚ ኩራ";
-      woreda ??= "ወረዳ 10";
+    try {
+      final input = InputImage.fromFilePath(img.path);
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      final recognized = await recognizer.processImage(input);
+      await recognizer.close();
+      final text = recognized.text;
+      final upper = text.toUpperCase();
+
+      if (isFront) {
+        // የፋይዳ ፊት ገጽ መሆኑን ማረጋገጥ
+        bool isFayda = upper.contains("ETHIOPIAN") || upper.contains("DIGITAL") || upper.contains("FCN") || upper.contains("FIN") || upper.contains("NATIONAL ID");
+        if (!isFayda) {
+          setState(() {
+            scanning = false;
+            frontVerified = false;
+            err = AppStore.t("❌ ስህተት፦ የገባው ፎቶ ትክክለኛ የፋይዳ መታወቂያ (Ethiopian Digital ID) አይደለም! እባክዎ ትክክለኛ የፋይዳ መታወቂያ ያስገቡ።", "❌ Error: Invalid Fayda ID card! Please upload a valid Ethiopian Digital ID.");
+          });
+          return;
+        }
+        // ከፋይዳ ፊት ገጽ ላይ FCN/FIN ቁጥር፣ ስም፣ ጾታ እና የትውልድ ቀን ማውጣት
+        final numMatch = RegExp(r'\b\d{12,16}\b').firstMatch(text.replaceAll(' ', ''));
+        if (numMatch != null) {
+          String d = numMatch.group(0)!;
+          String fmt = "";
+          for (int i = 0; i < d.length; i++) { if (i > 0 && i % 4 == 0) fmt += " "; fmt += d.substring(i, i + 1); }
+          _fayda.text = fmt;
+        }
+        if (upper.contains("FEMALE")) gender = "ሴት";
+        else if (upper.contains("MALE")) gender = "ወንድ";
+
+        final dobMatch = RegExp(r'\d{2}/[A-Za-z]{3}/\d{4}').firstMatch(text);
+        if (dobMatch != null) _dob.text = dobMatch.group(0)!;
+
+        for (var line in text.split('\n')) {
+          final clean = line.trim();
+          final words = clean.split(' ');
+          if (words.length >= 3 && RegExp(r'^[A-Za-z\s]+$').hasMatch(clean) && !upper.contains("ETHIOPIAN") && !upper.contains("DIGITAL") && !upper.contains("COUNTRY")) {
+            _fName.text = words.elementAt(0);
+            _mName.text = words.elementAt(1);
+            _gName.text = words.elementAt(2);
+            break;
+          }
+        }
+        setState(() { frontImg = img.path; frontVerified = true; scanning = false; });
+      } else {
+        // የፋይዳ ጀርባ ገጽ መሆኑን ማረጋገጥ
+        bool isBack = upper.contains("ADDRESS") || upper.contains("SUBCITY") || upper.contains("WOREDA") || upper.contains("PHONE") || upper.contains("FIN") || upper.contains("ETHIOPIA") || text.length > 25;
+        if (!isBack) {
+          setState(() {
+            scanning = false;
+            backVerified = false;
+            err = AppStore.t("❌ ስህተት፦ የፋይዳ መታወቂያ የጀርባ ገጽ ትክክል አይደለም! እባክዎ ትክክለኛ የፋይዳ ጀርባ ያስገቡ።", "❌ Error: Invalid Fayda ID Back side!");
+          });
+          return;
+        }
+        if (upper.contains("ADDIS")) region = "አዲስ አበባ";
+        else if (upper.contains("OROMIA")) region = "ኦሮሚያ";
+        else if (upper.contains("AMHARA")) region = "አማራ";
+        if (upper.contains("LEMI")) subCity = "ለሚ ኩራ";
+        else if (upper.contains("BOLE")) subCity = "ቦሌ";
+        else if (upper.contains("YEKA")) subCity = "የካ";
+        final phMatch = RegExp(r'09\d{8}').firstMatch(text.replaceAll(' ', ''));
+        if (phMatch != null) _phone.text = phMatch.group(0)!.substring(1);
+
+        setState(() { backImg = img.path; backVerified = true; scanning = false; });
+      }
+    } catch (_) {
+      setState(() { scanning = false; err = "ስካን ማድረግ አልተቻለም፤ ግልጽ ፎቶ ይጠቀሙ።"; });
     }
   }
 
   void _sendOtp() {
     final c = (1000 + Random().nextInt(9000)).toString();
     setState(() => sentOtp = c);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      backgroundColor: const Color(0xFF0B6E4F),
-      duration: const Duration(seconds: 8),
-      content: Text("📩 SMS OTP: $c", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFF0B6E4F), duration: const Duration(seconds: 8), content: Text("📩 SMS OTP: $c", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold))));
   }
 
   void _next() {
     setState(() => err = "");
-    if (step == 0 && (_rawF().length != 16 || frontImg.isEmpty || backImg.isEmpty)) {
-      setState(() => err = "16 አሃዝ ፋይዳ እና የፊት/ጀርባ ፎቶ ያስገቡ!"); return;
+    if (step == 0 && (!frontVerified || !backVerified || _fayda.text.replaceAll(' ', '').length < 12)) {
+      setState(() => err = AppStore.t("እባክዎ ትክክለኛ የፋይዳ መታወቂያ ፊትና ጀርባ ስካን ያድርጉ!", "Please scan valid Fayda Front & Back ID!")); return;
     }
     if (step == 1 && (_fName.text.isEmpty || _mName.text.isEmpty || _gName.text.isEmpty || _dob.text.isEmpty || gender == null || marital == null)) {
-      setState(() => err = "ሁሉንም የግል መረጃዎች ይሙሉ!"); return;
+      setState(() => err = AppStore.t("ሁሉንም የግል መረጃዎች ይሙሉ!", "Fill all personal fields!")); return;
     }
     if (step == 2 && (region == null || subCity == null || woreda == null || !RegExp(r'^[97]\d{8}$').hasMatch(_phone.text.trim()) || _org.text.isEmpty)) {
-      setState(() => err = "አድራሻ፣ 9 አሃዝ ስልክ እና የሥራ መረጃ ይሙሉ!"); return;
+      setState(() => err = AppStore.t("አድራሻ፣ 9 አሃዝ ስልክ እና የሥራ መረጃ ይሙሉ!", "Fill address, 9-digit phone & income source!")); return;
     }
     if (step == 3 && (_ben.text.isEmpty || benRel == null)) {
-      setState(() => err = "የወራሽ ስም እና ዝምድና ይምረጡ!"); return;
+      setState(() => err = AppStore.t("የወራሽ ስም እና ዝምድና ይምረጡ!", "Select beneficiary & relationship!")); return;
     }
     if (step < 5) {
       setState(() => step++);
       if (step == 5 && sentOtp.isEmpty) _sendOtp();
     } else {
       if (_otp.text.trim() != sentOtp || _pin.text.trim().length != 4) {
-        setState(() => err = "ትክክለኛ 4 አሃዝ OTP እና PIN ያስገቡ!"); return;
+        setState(() => err = AppStore.t("ትክክለኛ 4 አሃዝ OTP እና PIN ያስገቡ!", "Enter valid 4-digit OTP & PIN!")); return;
       }
       final m = Member(
         memberId: "MLK/SAV/00${100 + AppStore.members.length}",
@@ -105,74 +145,47 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ["1. ፋይዳ ስካን", "2. የግል መረጃ", "3. አድራሻና ስልክ", "4. ቁጠባና ወራሽ", "5. ማረጋገጫ", "6. OTP እና PIN"];
-    return Scaffold(
-      appBar: AppBar(title: Text(titles.elementAt(step), style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 15)), backgroundColor: const Color(0xFF0B6E4F), foregroundColor: Colors.white),
-      body: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
-        LinearProgressIndicator(value: (step + 1) / 6, color: const Color(0xFF0B6E4F)),
-        const SizedBox(height: 12),
-        Expanded(child: SingleChildScrollView(child: _body())),
-        if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
-        Row(children: [
-          if (step > 0) Expanded(child: OutlinedButton(onPressed: () => setState(() => step--), child: const Text("ተመለስ"))),
-          if (step > 0) const SizedBox(width: 10),
-          Expanded(child: ElevatedButton(onPressed: _next, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)), child: Text(step == 5 ? "ጨርስ" : "ቀጣይ"))),
-        ]),
-      ])),
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppStore.isAmharic,
+      builder: (_, am, __) {
+        final titles = am ? ["1. ፋይዳ ስካን (Auto-Fill)", "2. የግል መረጃ", "3. አድራሻና ስልክ", "4. ቁጠባና ወራሽ", "5. ማረጋገጫ", "6. OTP እና PIN"] : ["1. Fayda OCR Scan", "2. Personal Info", "3. Address & Phone", "4. Plan & Kin", "5. Review", "6. OTP & PIN"];
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(titles.elementAt(step), style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 15)),
+            backgroundColor: const Color(0xFF0B6E4F),
+            foregroundColor: Colors.white,
+            actions: [IconButton(icon: const Icon(Icons.language, color: Color(0xFFD4AF37)), onPressed: () => AppStore.isAmharic.value = !am)],
+          ),
+          body: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
+            LinearProgressIndicator(value: (step + 1) / 6, color: const Color(0xFF0B6E4F)),
+            const SizedBox(height: 12),
+            Expanded(child: SingleChildScrollView(child: _body(am))),
+            if (scanning) const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()),
+            if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err, style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold))),
+            Row(children: [
+              if (step > 0) Expanded(child: OutlinedButton(onPressed: () => setState(() => step--), child: Text(am ? "ተመለስ" : "Back"))),
+              if (step > 0) const SizedBox(width: 10),
+              Expanded(child: ElevatedButton(onPressed: _next, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)), child: Text(step == 5 ? (am ? "ጨርስ" : "Finish") : (am ? "ቀጣይ" : "Next")))),
+            ]),
+          ])),
+        );
+      },
     );
   }
 
-  Widget _body() {
+  Widget _body(bool am) {
     if (step == 0) {
-      return Column(children: [
-        TextField(controller: _fayda, keyboardType: TextInputType.number, onChanged: _fmtFayda, decoration: const InputDecoration(labelText: "ፋይዳ ቁጥር (XXXX XXXX XXXX XXXX) *", border: OutlineInputBorder())),
-        const SizedBox(height: 10),
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(am ? "🪪 የፋይዳ መታወቂያ ፊት ገጽ (Front) *" : "🪪 Fayda Front Side *", style: const TextStyle(fontWeight: FontWeight.bold)),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: () => _scan(true, ImageSource.camera), icon: const Icon(Icons.camera_alt), label: const Text("ፊት ካሜራ"))),
-          Expanded(child: OutlinedButton.icon(onPressed: () => _scan(true, ImageSource.gallery), icon: const Icon(Icons.photo), label: Text(frontImg.isEmpty ? "ፊት ጋለሪ" : "✅ ፊት"))),
+          Expanded(child: OutlinedButton.icon(onPressed: () => _scanFaydaCard(true, ImageSource.camera), icon: const Icon(Icons.camera_alt), label: Text(am ? "በካሜራ ስካን" : "Camera"))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlinedButton.icon(onPressed: () => _scanFaydaCard(true, ImageSource.gallery), icon: const Icon(Icons.photo), label: Text(frontVerified ? "✅ ፊት ተረጋግጧል" : (am ? "ከጋለሪ ምረጥ" : "Gallery")))),
         ]),
+        const SizedBox(height: 12),
+        Text(am ? "🪪 የፋይዳ መታወቂያ ጀርባ ገጽ (Back) *" : "🪪 Fayda Back Side *", style: const TextStyle(fontWeight: FontWeight.bold)),
         Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: () => _scan(false, ImageSource.camera), icon: const Icon(Icons.camera_alt), label: const Text("ጀርባ ካሜራ"))),
-          Expanded(child: OutlinedButton.icon(onPressed: () => _scan(false, ImageSource.gallery), icon: const Icon(Icons.photo), label: Text(backImg.isEmpty ? "ጀርባ ጋለሪ" : "✅ ጀርባ"))),
-        ]),
-      ]);
-    }
-    if (step == 1) {
-      return Column(children: [
-        TextField(controller: _fName, decoration: const InputDecoration(labelText: "የአባሉ ስም *")),
-        TextField(controller: _mName, decoration: const InputDecoration(labelText: "የአባት ስም *")),
-        TextField(controller: _gName, decoration: const InputDecoration(labelText: "የአያት ስም *")),
-        TextField(controller: _dob, decoration: const InputDecoration(labelText: "የትውልድ ዘመን *")),
-        DropdownButtonFormField<String>(value: gender, hint: const Text("ጾታ ይምረጡ *"), items: ["ወንድ", "ሴት"].map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(), onChanged: (v) => setState(() => gender = v)),
-        DropdownButtonFormField<String>(value: marital, hint: const Text("የጋብቻ ሁኔታ *"), items: ["ያላገባ/ች", "ያገባ/ች", "የፈታ/ች"].map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(), onChanged: (v) => setState(() => marital = v)),
-      ]);
-    }
-    if (step == 2) {
-      return Column(children: [
-        DropdownButtonFormField<String>(value: region, hint: const Text("ክልል ይምረጡ *"), items: ["አዲስ አበባ", "ኦሮሚያ", "አማራ", "ትግራይ", "ሲዳማ", "ደቡብ ኢትዮጵያ", "ድሬዳዋ"].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => region = v)),
-        DropdownButtonFormField<String>(value: subCity, hint: const Text("ክ/ከተማ/ዞን ይምረጡ *"), items: ["ለሚ ኩራ", "ቦሌ", "የካ", "አራዳ", "ቂርቆስ", "ልደታ", "ንፋስ ስልክ ላፍቶ", "ኮልፌ ቀራኒዮ", "ሌላ"].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => subCity = v)),
-        DropdownButtonFormField<String>(value: woreda, hint: const Text("ወረዳ ይምረጡ *"), items: List.generate(15, (i) => "ወረዳ ${i + 1}").map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => woreda = v)),
-        TextField(controller: _phone, keyboardType: TextInputType.number, maxLength: 9, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: "ስልክ (9 አሃዝ) *", prefixText: "+251 ", counterText: "")),
-        TextField(controller: _org, decoration: const InputDecoration(labelText: "የገቢ ምንጭ / መሥሪያ ቤት *")),
-      ]);
-    }
-    if (step == 3) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text("ወርሐዊ ቁጠባ እቅድ፦ ${plan.toStringAsFixed(0)} ብር", style: const TextStyle(fontWeight: FontWeight.bold)),
-        Slider(value: plan, min: 500, max: 10000, divisions: 19, onChanged: (v) => setState(() => plan = v)),
-        TextField(controller: _ben, decoration: const InputDecoration(labelText: "የሕጋዊ ወራሽ ሙሉ ስም *")),
-        DropdownButtonFormField<String>(value: benRel, hint: const Text("ዝምድና ይምረጡ *"), items: ["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => benRel = v)),
-      ]);
-    }
-    if (step == 4) {
-      return Column(children: [
-        ListTile(title: const Text("ስም እና ፋይዳ"), subtitle: Text("${_fName.text} ${_mName.text} ${_gName.text} | ${_fayda.text}"), trailing: TextButton(onPressed: () => setState(() => step = 1), child: const Text("አስተካክል"))),
-        ListTile(title: const Text("አድራሻ እና ስልክ"), subtitle: Text("$region, $subCity, $woreda | +251${_phone.text}"), trailing: TextButton(onPressed: () => setState(() => step = 2), child: const Text("አስተካክል"))),
-ListTile(title: const Text("ወራሽ እና ቁጠባ"), subtitle: Text("${_ben.text} ($benRel) | ${plan.toStringAsFixed(0)} ብር"), trailing: TextButton(onPressed: () => setState(() => step = 3), child: const Text("አስተካክል"))),
-]);
-}
-return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-Text("ወደ +251${_phone.text} የተላከውን OTP ያስገቡ፦", style: const TextStyle(fontWeight: FontWeight.bold)),
+style: const TextStyle(fontWeight: FontWeight.bold)),
 TextButton.icon(onPressed: _sendOtp, icon: const Icon(Icons.sms), label: const Text("OTP ድጋሚ ላክ")),
 TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 4, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: "ባለ 4 አሃዝ OTP *")),
 TextField(controller: _pin, keyboardType: TextInputType.number, obscureText: hidePin, maxLength: 4, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: InputDecoration(labelText: "4 አሃዝ PIN ይፍጠሩ *", suffixIcon: IconButton(icon: Icon(hidePin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => hidePin = !hidePin)))),
