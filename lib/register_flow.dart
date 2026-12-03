@@ -196,26 +196,10 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
 
   Widget _body(bool am) {
     if (step == 0) {
-Text(e))).toList(),
-onChanged: (v) => setState(() => jobSector = v),
+hint: Text(am ? "ዝምድና ይምረጡ *" : "Relationship *", style: const TextStyle(color: Colors.white70)),
+items: ["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((String r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
+onChanged: (v) => setState(() => benRel = v),
 ),
-const SizedBox(height: 12),
-TextField(
-controller: _planCtrl,
-keyboardType: TextInputType.number,
-inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-decoration: InputDecoration(labelText: am ? "ወርሐዊ ቁጠባ መጠን (ዝቅተኛ 500 ብር — ያለ ገደብ) *" : "Monthly Saving (Min 500 ETB - Unlimited) *", border: const OutlineInputBorder()),
-),
-const Divider(height: 24),
-Text(am ? "🪪 የሕጋዊ ወራሽ ፋይዳ (ፊትና ጀርባ) ስካን *" : "🪪 Beneficiary Fayda Front & Back Scan *", style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD4AF37))),
-Row(children: [
-Expanded(child: OutlinedButton.icon(onPressed: () => _scanKin(true, ImageSource.gallery), icon: const Icon(Icons.credit_card), label: Text(kinFrontOk ? "✅ ወራሽ ፊት" : (am ? "ወራሽ ፊት" : "Kin Front")))),
-const SizedBox(width: 8),
-Expanded(child: OutlinedButton.icon(onPressed: () => _scanKin(false, ImageSource.gallery), icon: const Icon(Icons.flip_to_back), label: Text(kinBackOk ? "✅ ወራሽ ጀርባ" : (am ? "ወራሽ ጀርባ" : "Kin Back")))),
-]),
-if (kinFrontOk && kinBackOk) Text("✅ $kinName | $kinPhone", style: const TextStyle(color: Colors.greenAccent, fontSize: 12)),
-const SizedBox(height: 8),
-DropdownButtonFormField(value: benRel, dropdownColor: const Color(0xFF171D2D), hint: Text(am ? "ዝምድና ይምረጡ *" : "Relationship *", style: const TextStyle(color: Colors.white70)), items: ["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => benRel = v)),
 ]);
 }
 return Column(children: [
