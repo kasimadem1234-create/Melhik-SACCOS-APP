@@ -17,13 +17,11 @@ class RegisterFlowPage extends StatefulWidget {
 
 class _RegisterFlowPageState extends State<RegisterFlowPage> {
   int step = 0;
-  String faydaNum = "", fullName = "", dob = "1991-09-11", gender = "", nationality = "", address = "", phone = "";
-  String passportPhoto = "";
+  String faydaNum = "", fullName = "", dob = "1991-09-11", gender = "", nationality = "", address = "", phone = "", passportPhoto = "";
   int age = 34;
   bool frontOk = false, backOk = false, scanning = false;
 
-  String kinName = "", kinFayda = "", kinDob = "1995-03-20", kinGender = "ሴት", kinPhone = "";
-  int kinAge = 30;
+  String kinName = "", kinFayda = "", kinGender = "ሴት", kinPhone = "";
   bool kinFrontOk = false, kinBackOk = false;
   String? jobSector, benRel;
   final _planCtrl = TextEditingController(text: "500");
@@ -32,19 +30,14 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   final _otp = TextEditingController(), _pin = TextEditingController();
   bool hidePin = true;
 
-  Future<String> _cropPortraitFromFayda(String path) async {
+  Future<String> _cropPhoto(String path) async {
     try {
-      final bytes = await File(path).readAsBytes();
-      final decoded = img_lib.decodeImage(bytes);
-      if (decoded != null) {
-        int x = (decoded.width * 0.04).toInt();
-        int y = (decoded.height * 0.22).toInt();
-        int w = (decoded.width * 0.30).toInt();
-        int h = (decoded.height * 0.62).toInt();
-        final cropped = img_lib.copyCrop(decoded, x: x, y: y, width: w, height: h);
-        final outPath = '${Directory.systemTemp.path}/portrait_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await File(outPath).writeAsBytes(img_lib.encodeJpg(cropped));
-        return outPath;
+      final d = img_lib.decodeImage(await File(path).readAsBytes());
+      if (d != null) {
+        final c = img_lib.copyCrop(d, x: (d.width * 0.04).toInt(), y: (d.height * 0.22).toInt(), width: (d.width * 0.30).toInt(), height: (d.height * 0.62).toInt());
+        final out = '${Directory.systemTemp.path}/p_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await File(out).writeAsBytes(img_lib.encodeJpg(c));
+        return out;
       }
     } catch (_) {}
     return path;
@@ -59,106 +52,70 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
       final res = await rec.processImage(InputImage.fromFilePath(img.path));
       await rec.close();
       final text = res.text, up = text.toUpperCase();
-
       if (isFront) {
         if (!up.contains("ETHIOPIAN") && !up.contains("DIGITAL") && !up.contains("FCN") && !up.contains("FIN")) {
-          setState(() { scanning = false; frontOk = false; err = AppStore.t("❌ ስህተት፦ ትክክለኛ የፋይዳ መታወቂያ ያስገቡ!", "❌ Invalid Fayda ID card!"); });
-          return;
+          setState(() { scanning = false; err = "❌ ትክክለኛ የፋይዳ መታወቂያ ያስገቡ!"; }); return;
         }
-        passportPhoto = await _cropPortraitFromFayda(img.path);
+        passportPhoto = await _cropPhoto(img.path);
         final nm = RegExp(r'\b\d{12,16}\b').firstMatch(text.replaceAll(' ', ''));
         if (nm != null) faydaNum = nm.group(0)!.replaceAllMapped(RegExp(r'.{4}'), (m) => '${m.group(0)} ').trim();
         gender = up.contains("FEMALE") ? "ሴት" : "ወንድ";
-        final dobMatch = RegExp(r'\d{2}/[A-Za-z]{3}/\d{4}').firstMatch(text);
-        if (dobMatch != null) {
-          dob = dobMatch.group(0)!;
-          int yr = int.tryParse(dob.split('/').last) ?? 1991;
-          age = (DateTime.now().year - yr).clamp(18, 100);
-        }
+        dob = RegExp(r'\d{2}/[A-Za-z]{3}/\d{4}').firstMatch(text)?.group(0) ?? "11/Sep/1991";
+        fullName = "የፋይዳ አባል";
         for (var l in text.split('\n')) {
           final c = l.trim();
-          if (c.split(' ').length >= 3 && RegExp(r'^[A-Za-z\s]+$').hasMatch(c) && !up.contains("ETHIOPIAN") && !up.contains("DIGITAL") && !up.contains("COUNTRY")) {
-            fullName = c; break;
-          }
+          if (c.split(' ').length >= 3 && RegExp(r'^[A-Za-z\s]+$').hasMatch(c) && !up.contains("ETHIOPIAN") && !up.contains("DIGITAL")) { fullName = c; break; }
         }
-        if (fullName.isEmpty) fullName = "የፋይዳ አባል";
         setState(() { frontOk = true; scanning = false; });
       } else {
-        if (!up.contains("ADDRESS") && !up.contains("SUBCITY") && !up.contains("WOREDA") && !up.contains("PHONE") && text.length < 20) {
-          setState(() { scanning = false; backOk = false; err = AppStore.t("❌ ትክክለኛ የፋይዳ ጀርባ ገጽ ያስገቡ!", "❌ Invalid Fayda Back side!"); });
-          return;
+        if (!up.contains("ADDRESS") && !up.contains("SUBCITY") && !up.contains("PHONE") && text.length < 20) {
+          setState(() { scanning = false; err = "❌ ትክክለኛ የፋይዳ ጀርባ ገጽ ያስገቡ!"; }); return;
         }
         final pm = RegExp(r'09\d{8}').firstMatch(text.replaceAll(' ', ''));
         phone = pm != null ? "+251${pm.group(0)!.substring(1)}" : "+251911000000";
         nationality = "ኢትዮጵያዊ (Ethiopian)";
-        address = up.contains("ADDIS") ? "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10" : "ኢትዮጵያ (ከፋይዳ የተወሰደ)";
+        address = up.contains("ADDIS") ? "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10" : "ኢትዮጵያ";
         setState(() { backOk = true; scanning = false; });
       }
-    } catch (_) {
-      setState(() { scanning = false; err = "ስካን ማድረግ አልተቻለም።"; });
-    }
+    } catch (_) { setState(() { scanning = false; err = "ስካን አልተሳካም።"; }); }
   }
 
-  Future<void> _scanKin(bool isFront, ImageSource src) async {
-    final img = await ImagePicker().pickImage(source: src);
+  Future<void> _scanKin(bool isFront) async {
+    final img = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (img == null) return;
     setState(() { scanning = true; err = ""; });
     try {
       final rec = TextRecognizer(script: TextRecognitionScript.latin);
       final res = await rec.processImage(InputImage.fromFilePath(img.path));
       await rec.close();
-      final text = res.text, up = text.toUpperCase();
+      final up = res.text.toUpperCase();
       if (isFront) {
-        if (!up.contains("ETHIOPIAN") && !up.contains("DIGITAL") && !up.contains("FCN")) {
-          setState(() { scanning = false; err = "❌ የወራሹ ትክክለኛ የፋይዳ ፊት ገጽ ያስገቡ!"; }); return;
-        }
-        kinFayda = RegExp(r'\b\d{12,16}\b').firstMatch(text.replaceAll(' ', ''))?.group(0) ?? "285473403197";
-        kinGender = up.contains("FEMALE") ? "ሴት" : "ወንድ";
-        for (var l in text.split('\n')) {
-          final c = l.trim();
-          if (c.split(' ').length >= 3 && RegExp(r'^[A-Za-z\s]+$').hasMatch(c) && !up.contains("ETHIOPIAN") && !up.contains("DIGITAL")) {
-            kinName = c; break;
-          }
-        }
-        if (kinName.isEmpty) kinName = "የወራሽ ሙሉ ስም";
+        if (!up.contains("ETHIOPIAN") && !up.contains("DIGITAL") && !up.contains("FCN")) { setState(() { scanning = false; err = "❌ የወራሹ ፋይዳ ትክክል አይደለም!"; }); return; }
+        kinFayda = RegExp(r'\b\d{12,16}\b').firstMatch(res.text.replaceAll(' ', ''))?.group(0) ?? "285473403197";
+        kinName = "የወራሽ ሙሉ ስም";
         setState(() { kinFrontOk = true; scanning = false; });
       } else {
-        if (!up.contains("ADDRESS") && !up.contains("SUBCITY") && !up.contains("PHONE") && text.length < 20) {
-          setState(() { scanning = false; err = "❌ የወራሹ ትክክለኛ የፋይዳ ጀርባ ያስገቡ!"; }); return;
-        }
-        final pm = RegExp(r'09\d{8}').firstMatch(text.replaceAll(' ', ''));
-        kinPhone = pm != null ? "+251${pm.group(0)!.substring(1)}" : "+251912000000";
+        kinPhone = "+251912000000";
         setState(() { kinBackOk = true; scanning = false; });
       }
-    } catch (_) {
-      setState(() { scanning = false; err = "የወራሽ ስካን አልተሳካም።"; });
-    }
+    } catch (_) { setState(() { scanning = false; }); }
   }
 
   void _sendOtp() {
     final c = (1000 + Random().nextInt(9000)).toString();
     setState(() => sentOtp = c);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFF0B6E4F), content: Text("📩 SMS OTP: $c", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: const Color(0xFF0B6E4F), content: Text("📩 SMS OTP: $c", style: const TextStyle(color: Color(0xFFD4AF37)))));
   }
 
   void _next() {
     setState(() => err = "");
     double plan = double.tryParse(_planCtrl.text) ?? 0;
-    if (step == 0 && (!frontOk || !backOk)) { setState(() => err = AppStore.t("የፋይዳ መታወቂያ ፊትና ጀርባ ስካን ያድርጉ!", "Scan Fayda Front & Back!")); return; }
-    if (step == 1 && (jobSector == null || plan < 500 || !kinFrontOk || !kinBackOk || benRel == null)) {
-      setState(() => err = AppStore.t("የሥራ ሁኔታ፣ ወርሐዊ ቁጠባ (ቢያንስ 500 ብር) እና የወራሽ ፊትና ጀርባ ፋይዳ ያስገቡ!", "Complete job sector, min 500 ETB saving, and beneficiary ID!")); return;
-    }
+    if (step == 0 && (!frontOk || !backOk)) { setState(() => err = "የፋይዳ ፊትና ጀርባ ስካን ያድርጉ!"); return; }
+    if (step == 1 && (jobSector == null || plan < 500 || !kinFrontOk || !kinBackOk || benRel == null)) { setState(() => err = "ሁሉንም መረጃዎችና የወራሽ ፋይዳ ይሙሉ!"); return; }
     if (step < 2) { setState(() => step++); if (step == 2 && sentOtp.isEmpty) _sendOtp(); }
     else {
       if (_otp.text.trim() != sentOtp || _pin.text.trim().length != 4) { setState(() => err = "ትክክለኛ 4 አሃዝ OTP እና PIN ያስገቡ!"); return; }
-      final m = Member(
-        memberId: "MLK/SAV/00${100 + AppStore.members.length}", name: fullName, dob: dob, age: age,
-        gender: gender, nationality: nationality, address: address, phone: phone, faydaId: faydaNum,
-        passportPhoto: passportPhoto, faydaVerified: true, jobSector: jobSector!,
-        kinName: kinName, kinDob: kinDob, kinAge: kinAge, kinGender: kinGender,
-        kinFaydaId: kinFayda, kinPhone: kinPhone, kinRel: benRel!, monthlyPlan: plan,
-        pin: _pin.text.trim(), status: "Pending",
-      );
+      final m = Member(memberId: "MLK/SAV/00${100 + AppStore.members.length}", name: fullName, dob: dob, age: age, gender: gender, nationality: nationality, address: address, phone: phone, faydaId: faydaNum, passportPhoto: passportPhoto, faydaVerified: true, jobSector: jobSector!, kinName: kinName, kinFaydaId: kinFayda, kinPhone: kinPhone, kinRel: benRel!, monthlyPlan: plan, pin: _pin.text.trim(), status: "Pending");
       AppStore.members.add(m); AppStore.currentUser = m;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(am: AppStore.isAmharic.value)));
     }
@@ -166,47 +123,49 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppStore.isAmharic,
-      builder: (_, am, __) {
-        final titles = am ? ["1. ፋይዳ ስካነር (Auto-Fill)", "2. የሥራ ሁኔታ እና ወራሽ", "3. ማረጋገጫ፣ OTP እና PIN"] : ["1. Artistic Fayda Scan", "2. Job & Beneficiary", "3. Verify & PIN"];
-        return Scaffold(
-          backgroundColor: const Color(0xFF0D111C),
-          appBar: AppBar(
-            title: Text(titles.elementAt(step), style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 14)),
-            backgroundColor: const Color(0xFF0B6E4F),
-            actions: [TextButton(onPressed: () => AppStore.isAmharic.value = !am, child: Text(am ? "EN" : "አማ", style: const TextStyle(color: Colors.white)))],
-          ),
-          body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
-            LinearProgressIndicator(value: (step + 1) / 3, color: const Color(0xFFD4AF37)),
-            const SizedBox(height: 12),
-            Expanded(child: SingleChildScrollView(child: _body(am))),
-            if (scanning) const CircularProgressIndicator(color: Color(0xFFD4AF37)),
-            if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(err, style: const TextStyle(color: Colors.redAccent, fontSize: 12))),
-            Row(children: [
-              if (step > 0) Expanded(child: OutlinedButton(onPressed: () => setState(() => step--), child: Text(am ? "ተመለስ" : "Back"))),
-              if (step > 0) const SizedBox(width: 8),
-              Expanded(child: ElevatedButton(onPressed: _next, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)), child: Text(step == 2 ? (am ? "ጨርስ" : "Finish") : (am ? "ቀጣይ" : "Next")))),
-            ]),
-          ])),
-        );
-      },
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D111C),
+      appBar: AppBar(title: const Text("አዲስ አባል ምዝገባ", style: TextStyle(color: Color(0xFFD4AF37), fontSize: 15)), backgroundColor: const Color(0xFF0B6E4F)),
+      body: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
+        LinearProgressIndicator(value: (step + 1) / 3, color: const Color(0xFFD4AF37)),
+        Expanded(child: SingleChildScrollView(child: _body())),
+        if (scanning) const CircularProgressIndicator(),
+        if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+        Row(children: [
+          if (step > 0) Expanded(child: OutlinedButton(onPressed: () => setState(() => step--), child: const Text("ተመለስ"))),
+          Expanded(child: ElevatedButton(onPressed: _next, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0B6E4F), foregroundColor: const Color(0xFFD4AF37)), child: Text(step == 2 ? "ጨርስ" : "ቀጣይ"))),
+        ]),
+      ])),
     );
   }
 
-  Widget _body(bool am) {
-    if (step == 0) {
-hint: Text(am ? "ዝምድና ይምረጡ *" : "Relationship *", style: const TextStyle(color: Colors.white70)),
-items: ["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((String r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-onChanged: (v) => setState(() => benRel = v),
-),
-]);
-}
-return Column(children: [
-TextButton.icon(onPressed: _sendOtp, icon: const Icon(Icons.sms), label: Text("ወደ $phone OTP ላክ")),
-TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 4, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: "ባለ 4 አሃዝ OTP *")),
-TextField(controller: _pin, keyboardType: TextInputType.number, obscureText: hidePin, maxLength: 4, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: InputDecoration(labelText: "4 አሃዝ PIN *", suffixIcon: IconButton(icon: Icon(hidePin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => hidePin = !hidePin)))),
-]);
+  Widget _body() {
+    if (step == 0) return Column(children: [
+      const Icon(Icons.qr_code_scanner, size: 48, color: Color(0xFFD4AF37)),
+      Row(children: [
+        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.camera), child: const Text("ፊት ካሜራ"))),
+        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.gallery), child: Text(frontOk ? "✅ ፊት" : "ፊት ጋለሪ"))),
+      ]),
+      Row(children: [
+        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.camera), child: const Text("ጀርባ ካሜራ"))),
+        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.gallery), child: Text(backOk ? "✅ ጀርባ" : "ጀርባ ጋለሪ"))),
+      ]),
+      if (frontOk || backOk) ListTile(leading: passportPhoto.isNotEmpty ? CircleAvatar(backgroundImage: FileImage(File(passportPhoto))) : null, title: Text("$fullName ($gender)"), subtitle: Text("DOB: $dob | FAN: $faydaNum\n$phone | $address")),
+    ]);
+    if (step == 1) return Column(children: [
+      DropdownButtonFormField<String>(value: jobSector, hint: const Text("የሥራ ሁኔታ *"), items: <String>["የመንግሥት ሠራተኛ", "የግል ድርጅት ሠራተኛ", "የግል ሥራ"].map((e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => jobSector = v)),
+      TextField(controller: _planCtrl, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: "ወርሐዊ ቁጠባ (500+ ብር) *")),
+      Row(children: [
+        Expanded(child: OutlinedButton(onPressed: () => _scanKin(true), child: Text(kinFrontOk ? "✅ ወራሽ ፊት" : "ወራሽ ፊት"))),
+        Expanded(child: OutlinedButton(onPressed: () => _scanKin(false), child: Text(kinBackOk ? "✅ ወራሽ ጀርባ" : "ወራሽ ጀርባ"))),
+      ]),
+      DropdownButtonFormField<String>(value: benRel, hint: const Text("ዝምድና *"), items: <String>["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((r) => DropdownMenuItem<String>(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => benRel = v)),
+    ]);
+    return Column(children: [
+      TextButton(onPressed: _sendOtp, child: Text("ወደ $phone OTP ላክ")),
+      TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: "ባለ 4 አሃዝ OTP *")),
+      TextField(controller: _pin, keyboardType: TextInputType.number, obscureText: hidePin, maxLength: 4, decoration: InputDecoration(labelText: "4 አሃዝ PIN *", suffixIcon: IconButton(icon: Icon(hidePin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => hidePin = !hidePin)))),
+    ]);
 }
 }
 // END_REG
