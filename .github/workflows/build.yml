@@ -16,12 +16,14 @@ jobs:
           mkdir -p /tmp/melhik_build
           cd /tmp/melhik_build
           flutter create . --project-name melhik_sacco
-          flutter pub add image_picker
+          flutter pub add image_picker file_picker google_mlkit_text_recognition http
           rm -rf lib
           cp -r $GITHUB_WORKSPACE/lib .
           mkdir -p assets
           cp $GITHUB_WORKSPACE/Logo.png assets/logo.png
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
           sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png/g' pubspec.yaml
           cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
