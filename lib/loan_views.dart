@@ -14,10 +14,7 @@ class _LoanCalcViewState extends State<LoanCalcView> {
   @override
   Widget build(BuildContext context) {
     double mp = amt / mon, totInt = 0, rem = amt;
-    for (int i = 0; i < mon; i++) {
-      totInt += rem * (0.12 / 12);
-      rem -= mp;
-    }
+    for (int i = 0; i < mon; i++) { totInt += rem * (0.12 / 12); rem -= mp; }
     return Container(
       color: const Color(0xFF0D111C),
       child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -39,47 +36,58 @@ class LoanApplyView extends StatefulWidget {
 }
 
 class _LoanApplyViewState extends State<LoanApplyView> {
+  String loanType = "መደበኛ ብድር";
   final _amt = TextEditingController();
   final _months = TextEditingController(text: "12");
   final _purpose = TextEditingController();
-  final _salary = TextEditingController();
+  final _income = TextEditingController();
+  final _expense = TextEditingController();
   final _guarantor = TextEditingController();
-  String jobType = "የግል ድርጅት ሠራተኛ";
-  String housing = "የኪራይ";
-  String otherDebt = "የለም";
+  String collateral = "የአባል ዋስትና (Guarantor)";
 
   @override
   Widget build(BuildContext context) {
+    double inc = double.tryParse(_income.text) ?? 0;
+    double exp = double.tryParse(_expense.text) ?? 0;
+    double capacity = inc - exp;
+
     return Container(
       color: const Color(0xFF0D111C),
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text("💳 የብድር መጠየቂያ ማመልከቻ ቅጽ", style: TextStyle(color: Color(0xFFD4AF37), fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text("💳 የብድር ማመልከቻ (Excel Loan Sheet)", style: TextStyle(color: Color(0xFFD4AF37), fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(value: housing, dropdownColor: const Color(0xFF171D2D), style: const TextStyle(color: Colors.white), items: ["የግል", "የኪራይ"].map((e) => DropdownMenuItem(value: e, child: Text("የመኖሪያ ሁኔታ: $e"))).toList(), onChanged: (v) => setState(() => housing = v!)),
+        DropdownButtonFormField<String>(value: loanType, dropdownColor: const Color(0xFF171D2D), style: const TextStyle(color: Colors.white), items: ["መደበኛ ብድር", "የንግድ ማስፋፊያ ብድር", "አስቸኳይ ብድር"].map((e) => DropdownMenuItem(value: e, child: Text("የብድር አይነት: $e"))).toList(), onChanged: (v) => setState(() => loanType = v!)),
         const SizedBox(height: 8),
-        DropdownButtonFormField<String>(value: jobType, dropdownColor: const Color(0xFF171D2D), style: const TextStyle(color: Colors.white), items: ["የመንግሥት ሠራተኛ", "የግል ድርጅት ሠራተኛ", "ነጋዴ"].map((e) => DropdownMenuItem(value: e, child: Text("የሥራ ሁኔታ: $e"))).toList(), onChanged: (v) => setState(() => jobType = v!)),
+        TextField(controller: _amt, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የተጠየቀ መጠን (እስከ 100,000 ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
         const SizedBox(height: 8),
-        TextField(controller: _salary, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የተጣራ ወርሃዊ ደመወዝ/ገቢ (ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        TextField(controller: _months, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የተጠየቀ ጊዜ (በወር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
         const SizedBox(height: 8),
-        TextField(controller: _amt, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የሚፈለገው የብድር መጠን (እስከ 100,000 ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        TextField(controller: _purpose, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "የብድር ዓላማ", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
         const SizedBox(height: 8),
-        TextField(controller: _months, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "ብድሩ ተከፍሎ የሚያልቅበት ጊዜ (በወራት)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        Row(children: [
+          Expanded(child: TextField(controller: _income, onChanged: (_) => setState(() {}), style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የገቢ መጠን (ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24))))),
+          const SizedBox(width: 8),
+          Expanded(child: TextField(controller: _expense, onChanged: (_) => setState(() {}), style: const TextStyle(color: Colors.white), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: "የወር ወጪ (ብር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24))))),
+        ]),
+        if (inc > 0)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text("📊 የመክፈያ ችሎታ (ገቢ - ወጪ): ${capacity.toStringAsFixed(0)} ብር", style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 12))),
         const SizedBox(height: 8),
-        TextField(controller: _purpose, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "የብድሩ የተወሰነ ዓላማ (በዝርዝር)", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
+        TextField(controller: _guarantor, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "የዋስ ስም እና ስልክ", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
         const SizedBox(height: 8),
-        TextField(controller: _guarantor, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "የዋስ (Guarantor) ስም እና ስልክ", labelStyle: TextStyle(color: Colors.white70), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)))),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(value: otherDebt, dropdownColor: const Color(0xFF171D2D), style: const TextStyle(color: Colors.white), items: ["የለም", "አለ"].map((e) => DropdownMenuItem(value: e, child: Text("ሌላ ያልተከፈለ ብድር አለብዎት?: $e"))).toList(), onChanged: (v) => setState(() => otherDebt = v!)),
+        DropdownButtonFormField<String>(value: collateral, dropdownColor: const Color(0xFF171D2D), style: const TextStyle(color: Colors.white), items: ["የአባል ዋስትና (Guarantor)", "የደመወዝ ዋስትና", "የቁጠባና ዕጣ ዋስትና"].map((e) => DropdownMenuItem(value: e, child: Text("የመያዣ አይነት: $e"))).toList(), onChanged: (v) => setState(() => collateral = v!)),
         const SizedBox(height: 14),
         ElevatedButton(
           onPressed: () {
             final u = AppStore.currentUser!;
             final a = double.tryParse(_amt.text) ?? 0;
             if (a > 0 && _guarantor.text.isNotEmpty) {
-              AppStore.loans.add(LoanReq(memberName: u.name, memberId: u.memberId, phone: u.phone, amount: a, months: int.tryParse(_months.text) ?? 12, purpose: _purpose.text, guarantor: _guarantor.text, jobType: jobType, housingType: housing, netSalary: double.tryParse(_salary.text) ?? 0, hasOtherDebt: otherDebt));
-              _amt.clear();
-              _purpose.clear();
-              _guarantor.clear();
+              AppStore.loans.add(LoanReq(
+                appId: "LN-${100 + AppStore.loans.length}", memberName: u.name, memberId: u.memberId,
+                phone: u.phone, loanType: loanType, amount: a, months: int.tryParse(_months.text) ?? 12,
+                purpose: _purpose.text, monthlyIncome: inc, monthlyExpense: exp,
+                guarantor: _guarantor.text, collateral: collateral,
+              ));
+              _amt.clear(); _purpose.clear(); _guarantor.clear();
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("✅ የብድር ማመልከቻዎ ለኮሚቴ ተልኳል!")));
             }
           },
