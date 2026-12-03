@@ -16,7 +16,7 @@ jobs:
           mkdir -p /tmp/melhik_build
           cd /tmp/melhik_build
           flutter create . --project-name melhik_sacco
-          flutter pub add image_picker file_picker google_mlkit_text_recognition http
+          flutter pub add image_picker:^1.1.2 file_picker:^8.1.2 google_mlkit_text_recognition:^0.13.1 http:^1.2.2
           rm -rf lib
           cp -r $GITHUB_WORKSPACE/lib .
           mkdir -p assets
