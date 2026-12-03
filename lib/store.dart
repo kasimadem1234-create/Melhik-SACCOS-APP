@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class Member {
-  String memberId, name, gender, dob, nationality, address, faydaId, phone, photoPath;
+  String memberId, name, gender, dob, nationality, region, address, faydaId, phone, photoPath;
   String incomeSource, kinName, kinFaydaId, kinPhone, kinRel, pin, status;
   bool faydaVerified, initialPaymentVerified;
   double monthlyPlan, regSav, loanTaken, loanPaid, dividendEarned;
@@ -9,8 +9,8 @@ class Member {
 
   Member({
     required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '',
-    this.nationality = 'ኢትዮጵያዊ (Ethiopian)', this.address = '', this.faydaId = '',
-    this.faydaVerified = false, required this.phone, this.photoPath = '',
+    this.nationality = 'ኢትዮጵያዊ (Ethiopian)', this.region = 'አዲስ አበባ', this.address = '',
+    this.faydaId = '', this.faydaVerified = false, required this.phone, this.photoPath = '',
     this.incomeSource = '', this.kinName = '', this.kinFaydaId = '', this.kinPhone = '',
     this.kinRel = '', required this.pin, this.status = 'Active',
     this.initialPaymentVerified = false, this.monthlyPlan = 500,
@@ -25,26 +25,27 @@ class Member {
 }
 
 class TxItem {
-  String memberName, phone, category, refId, screenshotPath, status;
+  String memberName, phone, category, savingType, refId, screenshotPath, status;
   double savingAmount, serviceFee;
   String get type => category;
   double get amount => savingAmount;
 
   TxItem({
     required this.memberName, required this.phone, required this.category,
-    required this.savingAmount, this.serviceFee = 0, required this.refId,
-    this.screenshotPath = '', this.status = 'Pending',
+    this.savingType = 'መደበኛ ቁጠባ', required this.savingAmount, this.serviceFee = 0,
+    required this.refId, this.screenshotPath = '', this.status = 'Pending',
   });
 }
 
 class LoanReq {
-  String appId, memberName, memberId, phone, loanType, purpose, guarantor, status;
-  double amount;
+  String appId, memberName, memberId, phone, loanType, purpose, guarantor, collateral, status;
+  double amount, monthlyIncome, monthlyExpense;
   int months;
   LoanReq({
     required this.appId, required this.memberName, required this.memberId, required this.phone,
     this.loanType = 'መደበኛ ብድር', required this.amount, required this.months,
-    required this.purpose, required this.guarantor, this.status = 'Pending',
+    required this.purpose, this.monthlyIncome = 0, this.monthlyExpense = 0,
+    required this.guarantor, this.collateral = 'የአባል ዋስትና', this.status = 'Pending',
   });
 }
 
@@ -81,7 +82,6 @@ class AppStore {
 
   static bool isAdmin() => currentUser?.phone == "+251920714309";
 
-  // ለየብቻ Sheet Import (type: members, savings, shares, loans, dividend)
   static int importSheetCsv(String csvText, String sheetType) {
     int count = 0;
     for (var line in csvText.split('\n')) {
