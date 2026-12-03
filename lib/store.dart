@@ -1,31 +1,22 @@
 import 'package:flutter/material.dart';
 
 class Member {
-  String memberId, name, gender, dob, nationality, address, faydaId, phone, portraitPath;
-  String maritalStatus, incomeSource, kinName, kinDob, kinGender, kinFaydaId, kinPhone, kinAddress, kinRel, pin, status;
+  String memberId, name, gender, dob, nationality, address, faydaId, phone, passportPhoto;
+  String jobSector, kinName, kinDob, kinGender, kinFaydaId, kinPhone, kinRel, pin, status;
   bool faydaVerified, initialPaymentVerified;
   double monthlyPlan, regSav, loanTaken, loanPaid, dividendEarned;
-  int shares;
+  int shares, age, kinAge;
 
   Member({
-    required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '1991-09-11',
-    this.nationality = 'ኢትዮጵያዊ', this.address = '', this.faydaId = '', this.faydaVerified = false,
-    required this.phone, this.portraitPath = '', this.maritalStatus = 'ያላገባ/ች',
-    this.incomeSource = 'የግል ድርጅት ሰራተኛ', this.kinName = '', this.kinDob = '',
-    this.kinGender = '', this.kinFaydaId = '', this.kinPhone = '', this.kinAddress = '',
-    this.kinRel = '', required this.pin, this.status = 'Active',
-    this.initialPaymentVerified = false, this.monthlyPlan = 500,
-    this.regSav = 0, this.shares = 0, this.loanTaken = 0, this.loanPaid = 0, this.dividendEarned = 0,
+    required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '1988-05-12',
+    this.age = 30, this.nationality = 'ኢትዮጵያዊ (Ethiopian)', this.address = '',
+    this.faydaId = '', this.faydaVerified = false, required this.phone, this.passportPhoto = '',
+    this.jobSector = 'የግል ድርጅት ሠራተኛ', this.kinName = '', this.kinDob = '', this.kinAge = 25,
+    this.kinGender = 'ሴት', this.kinFaydaId = '', this.kinPhone = '', this.kinRel = '',
+    required this.pin, this.status = 'Active', this.initialPaymentVerified = false,
+    this.monthlyPlan = 500, this.regSav = 0, this.shares = 0, this.loanTaken = 0,
+    this.loanPaid = 0, this.dividendEarned = 0,
   });
-
-  int get age {
-    final yrMatch = RegExp(r'(19|20)\d{2}').firstMatch(dob);
-    if (yrMatch != null) {
-      int y = int.parse(yrMatch.group(0)!);
-      return (2026 - y).clamp(18, 100);
-    }
-    return 30;
-  }
 
   double get loanBal => (loanTaken - loanPaid).clamp(0, 9999999);
   double get savingsInterest5 => regSav * 0.05;
@@ -48,20 +39,19 @@ class TxItem {
 }
 
 class OrgLedgerItem {
-  String title, flowType, date; // flowType: 'ገቢ (Income)' ወይም 'ወጪ (Expense)'
+  String title, type; // ገቢ (Income) ወይም ወጪ (Expense)
   double amount;
-  OrgLedgerItem(this.title, this.flowType, this.amount, this.date);
+  OrgLedgerItem(this.title, this.type, this.amount);
 }
 
 class LoanReq {
-  String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName, collateral, status;
-  double amount, monthlyIncome, monthlyExpense;
+  String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName, status;
+  double amount;
   int months;
   LoanReq({
     required this.appId, required this.memberName, required this.memberId, required this.phone,
     required this.loanType, required this.amount, required this.months,
-    required this.purpose, this.monthlyIncome = 0, this.monthlyExpense = 0,
-    this.guarantorId = '', required this.guarantorName, this.collateral = 'የአባል ዋስትና', this.status = 'Pending',
+    required this.purpose, required this.guarantorId, required this.guarantorName, this.status = 'Pending',
   });
 }
 
@@ -69,36 +59,35 @@ class AppStore {
   static final ValueNotifier<bool> isAmharic = ValueNotifier<bool>(true);
   static String t(String am, String en) => isAmharic.value ? am : en;
 
-  // ከስርዓቱ ጋር በቀጥታ የተሳሰረ (Auto-Linked) የማኅበሩ አጠቃላይ ሪፖርት
-  static double manualBaseCapital = 1250000;
-  static int get totalOrgMembers => members.where((m) => m.status == 'Active').length + 149;
-  static double get totalOrgSavings => members.fold(0.0, (s, m) => s + m.regSav) + 850000;
-  static double get totalOrgLoans => members.fold(0.0, (s, m) => s + m.loanTaken) + 600000;
-  static double get totalServiceFees => orgLedger.where((e) => e.title.contains('ሥራ ማስኬጃ')).fold(0.0, (s, e) => s + e.amount);
-  static double get totalOrgIncome => orgLedger.where((e) => e.flowType.contains('ገቢ')).fold(0.0, (s, e) => s + e.amount) + totalOrgSavings;
-  static double get totalOrgExpense => orgLedger.where((e) => e.flowType.contains('ወጪ')).fold(0.0, (s, e) => s + e.amount);
-  static double get totalOrgCapital => manualBaseCapital + totalOrgIncome - totalOrgExpense;
+  // መተዳደሪያ ደንብ (1) እና መመሪያዎች (3)
+  static String bylawPdf = "";
+  static String policy1Pdf = "";
+  static String policy2Pdf = "";
+  static String policy3Pdf = "";
 
-  // 1 መተዳደሪያ ደንብ + 3 መመሪያዎች (4 PDF Slots)
-  static final List<Map<String, String>> policySlots = [
-    {"label": "መተዳደሪያ ደንብ (Bylaw PDF)", "file": ""},
-    {"label": "መመሪያ 1፦ የቁጠባ መመሪያ (PDF)", "file": ""},
-    {"label": "መመሪያ 2፦ የብድር መመሪያ (PDF)", "file": ""},
-    {"label": "መመሪያ 3፦ የዕጣና ትርፍ ክፍፍል መመሪያ (PDF)", "file": ""},
-  ];
+  // የማኅበሩ ወጪና ገቢ መቆጣጠሪያ
+  static double orgServiceFeeIncome = 0;
+  static double orgExpenseTotal = 0;
+  static final List<OrgLedgerItem> orgLedger = [];
 
   static final List<Member> members = [
     Member(
       memberId: "MLK/SAV/00001", name: "መላክ ተካልኝ እንየው", gender: "ወንድ",
-      dob: "1988-05-12", nationality: "ኢትዮጵያዊ", address: "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10",
+      dob: "1988-05-12", age: 38, address: "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10",
       faydaId: "1234 5678 9012 3456", faydaVerified: true, initialPaymentVerified: true,
-      phone: "+251920714309", pin: "1234", status: "Active",
+      phone: "+251920714309", pin: "1234", status: "Active", regSav: 20000, shares: 5,
     ),
   ];
 
+  // ከአባላት ዳታ ጋር የተሳሰረ ጠቅላላ ቁጥር እና ካፒታል
+  static int get activeMembersCount => members.where((m) => m.status == 'Active').length;
+  static double get linkedTotalSavings => members.fold(0, (s, m) => s + m.regSav);
+  static double get linkedTotalShares => members.fold(0, (s, m) => s + m.shareValue);
+  static double get linkedTotalLoans => members.fold(0, (s, m) => s + m.loanBal);
+  static double get linkedTotalCapital => linkedTotalSavings + linkedTotalShares + orgServiceFeeIncome - orgExpenseTotal;
+
   static final List<TxItem> txs = [];
   static final List<LoanReq> loans = [];
-  static final List<OrgLedgerItem> orgLedger = [];
   static Member? currentUser;
 
   static bool isAdmin() => currentUser?.phone == "+251920714309";
