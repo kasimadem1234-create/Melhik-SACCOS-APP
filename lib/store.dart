@@ -39,8 +39,9 @@ class TxItem {
 }
 
 class OrgLedgerItem {
-  String title, type; // ገቢ (Income) ወይም ወጪ (Expense)
+  String title, type;
   double amount;
+  String get kind => type;
   OrgLedgerItem(this.title, this.type, this.amount);
 }
 
@@ -48,9 +49,11 @@ class LoanReq {
   String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName, status;
   double amount;
   int months;
+  String get guarantorInfo => "$guarantorName ($guarantorId)";
+
   LoanReq({
     required this.appId, required this.memberName, required this.memberId, required this.phone,
-    required this.loanType, required this.amount, required this.months,
+    this.loanType = 'መደበኛ ብድር', required this.amount, required this.months,
     required this.purpose, required this.guarantorId, required this.guarantorName, this.status = 'Pending',
   });
 }
@@ -59,14 +62,15 @@ class AppStore {
   static final ValueNotifier<bool> isAmharic = ValueNotifier<bool>(true);
   static String t(String am, String en) => isAmharic.value ? am : en;
 
-  // መተዳደሪያ ደንብ (1) እና መመሪያዎች (3)
   static String bylawPdf = "";
   static String policy1Pdf = "";
   static String policy2Pdf = "";
   static String policy3Pdf = "";
 
-  // የማኅበሩ ወጪና ገቢ መቆጣጠሪያ
   static double orgServiceFeeIncome = 0;
+  static double get serviceFeeIncome => orgServiceFeeIncome;
+  static set serviceFeeIncome(double v) => orgServiceFeeIncome = v;
+
   static double orgExpenseTotal = 0;
   static final List<OrgLedgerItem> orgLedger = [];
 
@@ -79,7 +83,6 @@ class AppStore {
     ),
   ];
 
-  // ከአባላት ዳታ ጋር የተሳሰረ ጠቅላላ ቁጥር እና ካፒታል
   static int get activeMembersCount => members.where((m) => m.status == 'Active').length;
   static double get linkedTotalSavings => members.fold(0, (s, m) => s + m.regSav);
   static double get linkedTotalShares => members.fold(0, (s, m) => s + m.shareValue);
