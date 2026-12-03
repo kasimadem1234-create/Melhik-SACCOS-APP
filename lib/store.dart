@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 
 class Member {
-  String memberId, name, gender, dob, nationality, region, address, faydaId, phone, photoPath;
-  String incomeSource, kinName, kinFaydaId, kinPhone, kinRel, pin, status;
+  String memberId, name, gender, dob, nationality, address, faydaId, phone, portraitPath;
+  String maritalStatus, incomeSource, kinName, kinDob, kinGender, kinFaydaId, kinPhone, kinAddress, kinRel, pin, status;
   bool faydaVerified, initialPaymentVerified;
   double monthlyPlan, regSav, loanTaken, loanPaid, dividendEarned;
   int shares;
 
   Member({
-    required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '',
-    this.nationality = 'ኢትዮጵያዊ (Ethiopian)', this.region = 'አዲስ አበባ', this.address = '',
-    this.faydaId = '', this.faydaVerified = false, required this.phone, this.photoPath = '',
-    this.incomeSource = '', this.kinName = '', this.kinFaydaId = '', this.kinPhone = '',
+    required this.memberId, required this.name, this.gender = 'ወንድ', this.dob = '1991-09-11',
+    this.nationality = 'ኢትዮጵያዊ', this.address = '', this.faydaId = '', this.faydaVerified = false,
+    required this.phone, this.portraitPath = '', this.maritalStatus = 'ያላገባ/ች',
+    this.incomeSource = 'የግል ድርጅት ሰራተኛ', this.kinName = '', this.kinDob = '',
+    this.kinGender = '', this.kinFaydaId = '', this.kinPhone = '', this.kinAddress = '',
     this.kinRel = '', required this.pin, this.status = 'Active',
     this.initialPaymentVerified = false, this.monthlyPlan = 500,
     this.regSav = 0, this.shares = 0, this.loanTaken = 0, this.loanPaid = 0, this.dividendEarned = 0,
   });
+
+  int get age {
+    final yrMatch = RegExp(r'(19|20)\d{2}').firstMatch(dob);
+    if (yrMatch != null) {
+      int y = int.parse(yrMatch.group(0)!);
+      return (2026 - y).clamp(18, 100);
+    }
+    return 30;
+  }
 
   double get loanBal => (loanTaken - loanPaid).clamp(0, 9999999);
   double get savingsInterest5 => regSav * 0.05;
@@ -25,59 +35,70 @@ class Member {
 }
 
 class TxItem {
-  String memberName, phone, category, savingType, refId, screenshotPath, status;
+  String memberName, phone, category, refId, screenshotPath, status;
   double savingAmount, serviceFee;
   String get type => category;
   double get amount => savingAmount;
 
   TxItem({
     required this.memberName, required this.phone, required this.category,
-    this.savingType = 'መደበኛ ቁጠባ', required this.savingAmount, this.serviceFee = 0,
-    required this.refId, this.screenshotPath = '', this.status = 'Pending',
+    required this.savingAmount, this.serviceFee = 0, required this.refId,
+    this.screenshotPath = '', this.status = 'Pending',
   });
 }
 
+class OrgLedgerItem {
+  String title, flowType, date; // flowType: 'ገቢ (Income)' ወይም 'ወጪ (Expense)'
+  double amount;
+  OrgLedgerItem(this.title, this.flowType, this.amount, this.date);
+}
+
 class LoanReq {
-  String appId, memberName, memberId, phone, loanType, purpose, guarantor, collateral, status;
+  String appId, memberName, memberId, phone, loanType, purpose, guarantorId, guarantorName, collateral, status;
   double amount, monthlyIncome, monthlyExpense;
   int months;
   LoanReq({
     required this.appId, required this.memberName, required this.memberId, required this.phone,
-    this.loanType = 'መደበኛ ብድር', required this.amount, required this.months,
+    required this.loanType, required this.amount, required this.months,
     required this.purpose, this.monthlyIncome = 0, this.monthlyExpense = 0,
-    required this.guarantor, this.collateral = 'የአባል ዋስትና', this.status = 'Pending',
+    this.guarantorId = '', required this.guarantorName, this.collateral = 'የአባል ዋስትና', this.status = 'Pending',
   });
-}
-
-class DocItem {
-  String title, filePath;
-  DocItem(this.title, this.filePath);
 }
 
 class AppStore {
   static final ValueNotifier<bool> isAmharic = ValueNotifier<bool>(true);
   static String t(String am, String en) => isAmharic.value ? am : en;
 
-  static int totalOrgMembers = 150;
-  static double totalOrgCapital = 1250000;
-  static double totalOrgSavings = 850000;
-  static double totalOrgLoans = 600000;
-  static String lastUpdated = "ዛሬ (Published)";
+  // ከስርዓቱ ጋር በቀጥታ የተሳሰረ (Auto-Linked) የማኅበሩ አጠቃላይ ሪፖርት
+  static double manualBaseCapital = 1250000;
+  static int get totalOrgMembers => members.where((m) => m.status == 'Active').length + 149;
+  static double get totalOrgSavings => members.fold(0.0, (s, m) => s + m.regSav) + 850000;
+  static double get totalOrgLoans => members.fold(0.0, (s, m) => s + m.loanTaken) + 600000;
+  static double get totalServiceFees => orgLedger.where((e) => e.title.contains('ሥራ ማስኬጃ')).fold(0.0, (s, e) => s + e.amount);
+  static double get totalOrgIncome => orgLedger.where((e) => e.flowType.contains('ገቢ')).fold(0.0, (s, e) => s + e.amount) + totalOrgSavings;
+  static double get totalOrgExpense => orgLedger.where((e) => e.flowType.contains('ወጪ')).fold(0.0, (s, e) => s + e.amount);
+  static double get totalOrgCapital => manualBaseCapital + totalOrgIncome - totalOrgExpense;
 
-  static final List<DocItem> policies = [];
+  // 1 መተዳደሪያ ደንብ + 3 መመሪያዎች (4 PDF Slots)
+  static final List<Map<String, String>> policySlots = [
+    {"label": "መተዳደሪያ ደንብ (Bylaw PDF)", "file": ""},
+    {"label": "መመሪያ 1፦ የቁጠባ መመሪያ (PDF)", "file": ""},
+    {"label": "መመሪያ 2፦ የብድር መመሪያ (PDF)", "file": ""},
+    {"label": "መመሪያ 3፦ የዕጣና ትርፍ ክፍፍል መመሪያ (PDF)", "file": ""},
+  ];
 
   static final List<Member> members = [
     Member(
       memberId: "MLK/SAV/00001", name: "መላክ ተካልኝ እንየው", gender: "ወንድ",
-      dob: "1988-05-12", nationality: "ኢትዮጵያዊ (Ethiopian)",
-      address: "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10", faydaId: "1234 5678 9012 3456",
-      faydaVerified: true, initialPaymentVerified: true,
+      dob: "1988-05-12", nationality: "ኢትዮጵያዊ", address: "አዲስ አበባ፣ ለሚ ኩራ፣ ወረዳ 10",
+      faydaId: "1234 5678 9012 3456", faydaVerified: true, initialPaymentVerified: true,
       phone: "+251920714309", pin: "1234", status: "Active",
     ),
   ];
 
   static final List<TxItem> txs = [];
   static final List<LoanReq> loans = [];
+  static final List<OrgLedgerItem> orgLedger = [];
   static Member? currentUser;
 
   static bool isAdmin() => currentUser?.phone == "+251920714309";
