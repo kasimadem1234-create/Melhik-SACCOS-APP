@@ -32,7 +32,6 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   final _otp = TextEditingController(), _pin = TextEditingController();
   bool hidePin = true;
 
-  // ከፋይዳ ፊት ገጽ ላይ በስተግራ ያለውን የአባሉን ጉርድ ፎቶ በራሱ ቆርጦ ያወጣል
   Future<String> _cropPortraitFromFayda(String path) async {
     try {
       final bytes = await File(path).readAsBytes();
@@ -196,7 +195,19 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   }
 
   Widget _body(bool am) {
-Color(0xFFD4AF37))),
+    if (step == 0) {
+Text(e))).toList(),
+onChanged: (v) => setState(() => jobSector = v),
+),
+const SizedBox(height: 12),
+TextField(
+controller: _planCtrl,
+keyboardType: TextInputType.number,
+inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+decoration: InputDecoration(labelText: am ? "ወርሐዊ ቁጠባ መጠን (ዝቅተኛ 500 ብር — ያለ ገደብ) *" : "Monthly Saving (Min 500 ETB - Unlimited) *", border: const OutlineInputBorder()),
+),
+const Divider(height: 24),
+Text(am ? "🪪 የሕጋዊ ወራሽ ፋይዳ (ፊትና ጀርባ) ስካን *" : "🪪 Beneficiary Fayda Front & Back Scan *", style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD4AF37))),
 Row(children: [
 Expanded(child: OutlinedButton.icon(onPressed: () => _scanKin(true, ImageSource.gallery), icon: const Icon(Icons.credit_card), label: Text(kinFrontOk ? "✅ ወራሽ ፊት" : (am ? "ወራሽ ፊት" : "Kin Front")))),
 const SizedBox(width: 8),
