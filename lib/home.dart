@@ -55,7 +55,7 @@ class _HomePageState extends State<HomePage> {
           ]),
         );
 
-        final pages = [const DashView(), historyPage, creditPage, isAdm ? const AdminPanel() : _myFullFile(u, am)];
+        final pages = [const DashView(), historyPage, creditPage, isAdm ? const AdminPanel() : _memberStatementAndFile(u, am)];
 
         return Scaffold(
           backgroundColor: const Color(0xFF0D111C),
@@ -82,7 +82,7 @@ class _HomePageState extends State<HomePage> {
               NavigationDestination(icon: const Icon(Icons.home, color: Color(0xFFD4AF37)), label: am ? "ዋና ገጽ" : "Home"),
               NavigationDestination(icon: const Icon(Icons.history, color: Color(0xFFD4AF37)), label: am ? "ታሪክ" : "History"),
               NavigationDestination(icon: const Icon(Icons.credit_score, color: Color(0xFFD4AF37)), label: am ? "ብድር" : "Credit"),
-              NavigationDestination(icon: Icon(isAdm ? Icons.admin_panel_settings : Icons.folder_shared, color: const Color(0xFFD4AF37)), label: isAdm ? (am ? "አድሚን" : "Admin") : (am ? "መረጃዬ" : "Profile")),
+              NavigationDestination(icon: Icon(isAdm ? Icons.admin_panel_settings : Icons.folder_shared, color: const Color(0xFFD4AF37)), label: isAdm ? (am ? "አድሚን" : "Admin") : (am ? "መግለጫዬ" : "Statement")),
             ],
           ),
         );
@@ -90,17 +90,23 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _myFullFile(Member u, bool am) {
+  // ከExcel Member Statement እና Member Registry የተወሰደ ሙሉ መግለጫ (5% የቁጠባ ወለድ)
+  Widget _memberStatementAndFile(Member u, bool am) {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Card(color: const Color(0xFF171D2D), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(am ? "📁 የአባልነት ሙሉ መረጃዬ" : "📁 Member Profile", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(am ? "📄 የአባል የሂሳብ መግለጫ (Member Statement)" : "📄 Member Statement", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 15)),
         const Divider(color: Colors.white24),
-        Text("• ስም: ${u.name} (${u.dob})", style: const TextStyle(color: Colors.white)),
-        Text("• መለያ: ${u.memberId} | ${u.gender} | ${u.phone}", style: const TextStyle(color: Colors.white70)),
-        Text("• ፋይዳ: ${u.faydaId} ✅", style: const TextStyle(color: Colors.greenAccent)),
-        Text("• ወራሽ: ${u.beneficiaryName} (${u.beneficiaryRel})", style: const TextStyle(color: Colors.white70)),
+        Text("• የአባል መለያ (Member ID): ${u.memberId}", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        Text("• ሙሉ ስም: ${u.name} (${u.gender})", style: const TextStyle(color: Colors.white70)),
+        Text("• ፋይዳ (FIN): ${u.faydaId} ✅", style: const TextStyle(color: Colors.greenAccent)),
+        Text("• የአባልነት ዓመት: ${u.ecYear}", style: const TextStyle(color: Colors.white70)),
         const Divider(color: Colors.white24),
-        Text("• ቁጠባ: ${u.regSav.toStringAsFixed(2)} ብር | ሼር: ${u.shares}", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+        Text("• ጠቅላላ ተቀማጭ (Deposits): ${u.regSav.toStringAsFixed(2)} ብር", style: const TextStyle(color: Colors.white)),
+        Text("• የቁጠባ ወለድ (5% Interest): ${u.savingsInterest5.toStringAsFixed(2)} ብር", style: const TextStyle(color: Colors.greenAccent)),
+        Text("• ቁጠባ + ወለድ (Closing Balance): ${u.totalWithInterest.toStringAsFixed(2)} ብር", style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold)),
+        const Divider(color: Colors.white24),
+        Text("• የተገዛ ዕጣ ብዛት: ${u.shares} ዕጣ (${u.shareValue.toStringAsFixed(0)} ብር)", style: const TextStyle(color: Color(0xFFD4AF37))),
+        Text("• የብድር ዋና ገንዘብ (Loan Principal): ${u.loanBal.toStringAsFixed(2)} ብር (12%)", style: const TextStyle(color: Colors.amberAccent)),
       ]))),
     ]);
   }
