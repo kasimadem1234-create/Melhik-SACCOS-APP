@@ -9,6 +9,9 @@ class Member {
   int shares;
   List<double> monthlyDeposits;
 
+  String get orgName => incomeSource;
+  String get beneficiaryName => kinName;
+
   Member({
     required this.memberId, required this.name, this.gender = 'ወንድ', this.fatherName = '',
     this.motherName = '', this.dob = '', this.email = '', this.region = 'አዲስ አበባ',
@@ -20,7 +23,7 @@ class Member {
     List<double>? months,
   }) : monthlyDeposits = months ?? List.filled(12, 0.0);
 
-  double get savingsInterest5 => regSav * 0.05; // 5% የቁጠባ ወለድ
+  double get savingsInterest5 => regSav * 0.05;
   double get totalWithInterest => regSav + savingsInterest5;
   double get shareValue => shares * 1000.0;
 }
