@@ -27,7 +27,7 @@ class MelhikSaccoApp extends StatelessWidget {
               titleMedium: TextStyle(fontSize: 14.0, fontWeight: FontWeight.bold, height: 1.5),
               titleLarge: TextStyle(fontSize: 16.0, fontWeight: FontWeight.bold, height: 1.5),
             ),
-            cardTheme: CardThemeData(
+            cardTheme: CardTheme(
               elevation: 2,
               margin: const EdgeInsets.only(bottom: 12), // Paragraph & Card Spacing
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
