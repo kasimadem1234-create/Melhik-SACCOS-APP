@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image/image.dart' as img_lib;
+import 'models.dart';
 import 'store.dart';
 import 'home.dart';
 
@@ -115,9 +116,30 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
     if (step < 2) { setState(() => step++); if (step == 2 && sentOtp.isEmpty) _sendOtp(); }
     else {
       if (_otp.text.trim() != sentOtp || _pin.text.trim().length != 4) { setState(() => err = "ትክክለኛ 4 አሃዝ OTP እና PIN ያስገቡ!"); return; }
-      final m = Member(memberId: "MLK/SAV/00${100 + AppStore.members.length}", name: fullName, dob: dob, age: age, gender: gender, nationality: nationality, address: address, phone: phone, faydaId: faydaNum, passportPhoto: passportPhoto, faydaVerified: true, jobSector: jobSector!, kinName: kinName, kinFaydaId: kinFayda, kinPhone: kinPhone, kinRel: benRel!, monthlyPlan: plan, pin: _pin.text.trim(), status: "Pending");
-      AppStore.members.add(m); AppStore.currentUser = m;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(am: AppStore.isAmharic.value)));
+      final m = Member(
+        memberId: "MLK/SAV/00${100 + AppStore.members.length}",
+        name: fullName,
+        dob: dob,
+        age: age,
+        gender: gender,
+        nationality: nationality,
+        address: address,
+        phone: phone,
+        faydaId: faydaNum,
+        passportPhoto: passportPhoto,
+        faydaVerified: true,
+        jobSector: jobSector!,
+        kinName: kinName,
+        kinFaydaId: kinFayda,
+        kinPhone: kinPhone,
+        kinRel: benRel!,
+        monthlyPlan: plan,
+        pin: _pin.text.trim(),
+        status: "Pending",
+      );
+      AppStore.members.add(m);
+      AppStore.currentUser = m;
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomeScreen(am: AppStore.isAmharic.value)));
     }
   }
 
@@ -140,32 +162,100 @@ class _RegisterFlowPageState extends State<RegisterFlowPage> {
   }
 
   Widget _body() {
-    if (step == 0) return Column(children: [
-      const Icon(Icons.qr_code_scanner, size: 48, color: Color(0xFFD4AF37)),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.camera), child: const Text("ፊት ካሜራ"))),
-        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.gallery), child: Text(frontOk ? "✅ ፊት" : "ፊት ጋለሪ"))),
-      ]),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.camera), child: const Text("ጀርባ ካሜራ"))),
-        Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.gallery), child: Text(backOk ? "✅ ጀርባ" : "ጀርባ ጋለሪ"))),
-      ]),
-      if (frontOk || backOk) ListTile(leading: passportPhoto.isNotEmpty ? CircleAvatar(backgroundImage: FileImage(File(passportPhoto))) : null, title: Text("$fullName ($gender)"), subtitle: Text("DOB: $dob | FAN: $faydaNum\n$phone | $address")),
-    ]);
-    if (step == 1) return Column(children: [
-      DropdownButtonFormField<String>(value: jobSector, hint: const Text("የሥራ ሁኔታ *"), items: <String>["የመንግሥት ሠራተኛ", "የግል ድርጅት ሠራተኛ", "የግል ሥራ"].map((e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(), onChanged: (v) => setState(() => jobSector = v)),
-      TextField(controller: _planCtrl, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: "ወርሐዊ ቁጠባ (500+ ብር) *")),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () => _scanKin(true), child: Text(kinFrontOk ? "✅ ወራሽ ፊት" : "ወራሽ ፊት"))),
-        Expanded(child: OutlinedButton(onPressed: () => _scanKin(false), child: Text(kinBackOk ? "✅ ወራሽ ጀርባ" : "ወራሽ ጀርባ"))),
-      ]),
-      DropdownButtonFormField<String>(value: benRel, hint: const Text("ዝምድና *"), items: <String>["ልጅ", "እናት", "አባት", "የትዳር አጋር", "እህት/ወንድም", "ሌላ"].map((r) => DropdownMenuItem<String>(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => benRel = v)),
-    ]);
-    return Column(children: [
-      TextButton(onPressed: _sendOtp, child: Text("ወደ $phone OTP ላክ")),
-      TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: "ባለ 4 አሃዝ OTP *")),
-      TextField(controller: _pin, keyboardType: TextInputType.number, obscureText: hidePin, maxLength: 4, decoration: InputDecoration(labelText: "4 አሃዝ PIN *", suffixIcon: IconButton(icon: Icon(hidePin ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => hidePin = !hidePin)))),
-    ]);
+    if (step == 0) {
+      return Column(children: [
+        const SizedBox(height: 16),
+        const Icon(Icons.qr_code_scanner, size: 48, color: Color(0xFFD4AF37)),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.camera), child: const Text("ፊት ካሜራ"))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlinedButton(onPressed: () => _scanFayda(true, ImageSource.gallery), child: Text(frontOk ? "✅ ፊት" : "ፊት ጋለሪ"))),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.camera), child: const Text("ጀርባ ካሜራ"))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlinedButton(onPressed: () => _scanFayda(false, ImageSource.gallery), child: Text(backOk ? "✅ ጀርባ" : "ጀርባ ጋለሪ"))),
+        ]),
+        if (frontOk || backOk)
+          ListTile(
+            leading: passportPhoto.isNotEmpty
+                ? CircleAvatar(backgroundImage: FileImage(File(passportPhoto)))
+                : const CircleAvatar(child: Icon(Icons.person)),
+            title: Text(fullName, style: const TextStyle(color: Colors.white)),
+            subtitle: Text("ፋይዳ: $faydaNum | ስልክ: $phone", style: const TextStyle(color: Colors.white70)),
+          ),
+      ]);
+    } else if (step == 1) {
+      return Column(children: [
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          value: jobSector,
+          dropdownColor: const Color(0xFF1A2234),
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(labelText: "የስራ ዘርፍ", labelStyle: TextStyle(color: Colors.white70)),
+          items: ["የመንግስት ሰራተኛ", "የግል ድርጅት", "ነጋዴ / የግል ስራ", "ተማሪ / ሌላ"]
+              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+              .toList(),
+          onChanged: (v) => setState(() => jobSector = v),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _planCtrl,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(labelText: "ወርሃዊ ቁጠባ እቅድ (ዝቅተኛ 500 ብር)", labelStyle: TextStyle(color: Colors.white70)),
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          value: benRel,
+          dropdownColor: const Color(0xFF1A2234),
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(labelText: "የወራሽ ዝምድና", labelStyle: TextStyle(color: Colors.white70)),
+          items: ["ትዳር አጋር", "ልጅ", "ወላጅ", "ወንድም / እህት"]
+              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+              .toList(),
+          onChanged: (v) => setState(() => benRel = v),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => _scanKin(true), child: Text(kinFrontOk ? "✅ የወራሽ ፊት" : "የወራሽ ፋይዳ ፊት"))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlinedButton(onPressed: () => _scanKin(false), child: Text(kinBackOk ? "✅ የወራሽ ጀርባ" : "የወራሽ ፋይዳ ጀርባ"))),
+        ]),
+      ]);
+    } else {
+      return Column(children: [
+        const SizedBox(height: 16),
+        TextField(
+          controller: _otp,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            labelText: "SMS OTP ያስገቡ",
+            labelStyle: const TextStyle(color: Colors.white70),
+            suffixIcon: TextButton(onPressed: _sendOtp, child: const Text("ድጋሚ ላክ")),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _pin,
+          keyboardType: TextInputType.number,
+          obscureText: hidePin,
+          maxLength: 4,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            labelText: "4 አሃዝ የይለፍ ቁጥር (PIN) ይፍጠሩ",
+            labelStyle: const TextStyle(color: Colors.white70),
+            suffixIcon: IconButton(
+              icon: Icon(hidePin ? Icons.visibility : Icons.visibility_off, color: Colors.white70),
+              onPressed: () => setState(() => hidePin = !hidePin),
+            ),
+          ),
+        ),
+      ]);
+    }
+  }
 }
-}
-// END_REG
