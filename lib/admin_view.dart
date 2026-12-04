@@ -13,6 +13,14 @@ class _AdminViewState extends State<AdminView> {
   final _amountController = TextEditingController();
   final _authorizedByController = TextEditingController();
 
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    _amountController.dispose();
+    _authorizedByController.dispose();
+    super.dispose();
+  }
+
   void _saveExpense() {
     final reason = _reasonController.text.trim();
     final amount = double.tryParse(_amountController.text.trim()) ?? 0;
@@ -73,7 +81,6 @@ class _AdminViewState extends State<AdminView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // መመሪያዎች ከታች በሚያምር ሳጥን ውስጥ
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
@@ -109,7 +116,6 @@ class _AdminViewState extends State<AdminView> {
                 ),
               ),
 
-              // ተራ ቁጥር 2፣ 3፣ 4 እና 5 በሊስት (ExpansionTile List)
               // 2. የማኅበሩ ወጪ መመዝገቢያ እና ከታች List
               Card(
                 child: ExpansionTile(
@@ -162,7 +168,6 @@ class _AdminViewState extends State<AdminView> {
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
-                          // ከተመዘገበ በኋላ ከታች በሊስት የሚቀመጡ ወጪዎች
                           ListView.separated(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
@@ -208,20 +213,49 @@ class _AdminViewState extends State<AdminView> {
                           _capitalRow(store.tr('የተመለሱ ብድሮች', 'Repaid Loans'), store.repaidLoans),
                           _capitalRow(store.tr('የተሰበሰበ ወለድ', 'Collected Interest'), store.collectedInterest),
                           _capitalRow(store.tr('ሌሎች ገቢዎች', 'Other Income'), store.otherIncome),
-fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-fontSize: isTotal ? 13 : 12,
-),
-),
-Text(
-'${amount.toStringAsFixed(2)} ብር',
-style: TextStyle(
-fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-color: isTotal ? Colors.teal.shade800 : Colors.black87,
-fontSize: isTotal ? 13 : 12,
-),
-),
-],
-),
-);
-}
+                          _capitalRow(store.tr('የትርፍ ክፍፍል', 'Profit Dividend'), store.profitDividend),
+                          const Divider(),
+                          _capitalRow(
+                            store.tr('አጠቃላይ ካፒታል', 'Total Capital'),
+                            store.totalCapital,
+                            isTotal: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _capitalRow(String label, double amount, {bool isTotal = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+              fontSize: isTotal ? 13 : 12,
+            ),
+          ),
+          Text(
+            '${amount.toStringAsFixed(2)} ብር',
+            style: TextStyle(
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+              color: isTotal ? Colors.teal.shade800 : Colors.black87,
+              fontSize: isTotal ? 13 : 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
