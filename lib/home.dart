@@ -324,7 +324,7 @@ ListTile(
 leading: const Icon(Icons.lock_reset, color: Colors.teal),
 title: Text(store.tr('የይለፍ ቃል (PIN) ቀይር', 'Change Password / PIN')),
 trailing: const Icon(Icons.chevron_right),
-onTap: () => _showChangePinDialog(context),
+onTap: () => showChangePinDialog(context),
 ),
 ],
 ),
@@ -341,7 +341,7 @@ style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
 onTap: () {
 Navigator.pushAndRemoveUntil(
 context,
-MaterialPageRoute(builder: (_) => const LoginScreen()),
+MaterialPageRoute(builder: () => LoginPage(am: store.isAmharic, onLang: () {})),
 (route) => false,
 );
 },
