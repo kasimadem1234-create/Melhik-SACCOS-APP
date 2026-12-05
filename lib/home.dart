@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'store.dart';
 import 'widgets.dart';
+import 'onboarding.dart';
 import 'statement_tab.dart';
 import 'loans_tab.dart';
 import 'about_tab.dart';
@@ -19,6 +19,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
+  void _logout() {
+    AppStore.instance.logout();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
@@ -28,54 +37,48 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final member = store.currentMember;
         if (member == null) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const OnboardingScreen();
         }
 
         final isAdmin = member.isAdmin;
 
         final List<Widget> pages = [
-          const _DashboardTab(),
+          _DashboardTab(onNavigateTab: (i) => setState(() => _currentIndex = i)),
           const StatementTab(),
           const LoansTab(),
           const AboutTab(),
-          const ProfileTab(),
+          ProfileTab(onLogout: _logout),
           if (isAdmin) const AdminTab(),
         ];
 
-        final safeIndex = _currentIndex < pages.length ? _currentIndex : 0;
+        if (_currentIndex >= pages.length) {
+          _currentIndex = 0;
+        }
 
         final List<BottomNavigationBarItem> navItems = [
           BottomNavigationBarItem(
-            icon: const Icon(Icons.home_outlined),
-            activeIcon: const Icon(Icons.home),
+            icon: const Icon(Icons.home_rounded),
             label: store.tr('ዋና ገጽ', 'Home'),
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.receipt_long_outlined),
-            activeIcon: const Icon(Icons.receipt_long),
+            icon: const Icon(Icons.receipt_long_rounded),
             label: store.tr('መግለጫ', 'Statement'),
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            activeIcon: const Icon(Icons.account_balance_wallet),
+            icon: const Icon(Icons.account_balance_rounded),
             label: store.tr('ብድር', 'Loans'),
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.account_balance_outlined),
-            activeIcon: const Icon(Icons.account_balance),
+            icon: const Icon(Icons.info_outline_rounded),
             label: store.tr('ስለ ማኅበሩ', 'About Us'),
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.person_outline),
-            activeIcon: const Icon(Icons.person),
+            icon: const Icon(Icons.person_rounded),
             label: store.tr('ፕሮፋይል', 'Profile'),
           ),
           if (isAdmin)
             BottomNavigationBarItem(
-              icon: const Icon(Icons.admin_panel_settings_outlined),
-              activeIcon: const Icon(Icons.admin_panel_settings),
+              icon: const Icon(Icons.admin_panel_settings_rounded),
               label: store.tr('አድሚን', 'Admin'),
             ),
         ];
@@ -83,35 +86,25 @@ class _HomeScreenState extends State<HomeScreen> {
         return SecureScreenWrapper(
           child: Scaffold(
             backgroundColor: MelhikTheme.bgDark,
-            body: SafeArea(
-              child: Column(
-                children: [
-                  const MemberPersistentHeader(),
-                  Expanded(
-                    child: IndexedStack(
-                      index: safeIndex,
-                      children: pages,
-                    ),
-                  ),
-                ],
-              ),
+            body: Column(
+              children: [
+                MemberPersistentHeader(onLogout: _logout),
+                Expanded(child: pages[_currentIndex]),
+              ],
             ),
             bottomNavigationBar: Container(
               decoration: const BoxDecoration(
-                color: MelhikTheme.cardDark,
-                border: Border(
-                  top: BorderSide(color: Color(0xFF1F2937), width: 1),
-                ),
+                border: Border(top: BorderSide(color: MelhikTheme.borderDark)),
               ),
               child: BottomNavigationBar(
-                currentIndex: safeIndex,
-                onTap: (index) => setState(() => _currentIndex = index),
+                currentIndex: _currentIndex,
+                onTap: (idx) => setState(() => _currentIndex = idx),
                 type: BottomNavigationBarType.fixed,
                 backgroundColor: MelhikTheme.cardDark,
-                selectedItemColor: MelhikTheme.gold,
-                unselectedItemColor: Colors.white60,
-                selectedFontSize: 11,
-                unselectedFontSize: 10,
+                selectedItemColor: MelhikTheme.accentGold,
+                unselectedItemColor: MelhikTheme.textSecondary,
+                selectedFontSize: 11.5,
+                unselectedFontSize: 11,
                 items: navItems,
               ),
             ),
@@ -123,71 +116,32 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _DashboardTab extends StatelessWidget {
-  const _DashboardTab();
+  final ValueChanged<int> onNavigateTab;
+  const _DashboardTab({required this.onNavigateTab});
 
-  String _maskAmount(AppStore store, double amount) {
-    if (store.hideBalances) {
-      return '**** ብር';
-    }
-    return '${amount.toStringAsFixed(2)} ${store.tr("ብር", "ETB")}';
-  }
-
-  void _openPaymentSheet(BuildContext context, String paymentType) {
+  void _openPaymentSheet(BuildContext context, String paymentType, double minAmount) {
     final store = AppStore.instance;
     final member = store.currentMember!;
-    final amountController = TextEditingController();
-    final receiptNoController = TextEditingController();
-    String? screenshotPath;
-
-    double minAmount = 500;
-    String titleAm = 'ወርሐዊ ቁጠባ ክፍያ';
-    String titleEn = 'Monthly Savings Payment';
-    String ruleNoteAm = 'ዝቅተኛው ወርሐዊ ቁጠባ 500 ብር ሲሆን ወደ ላይ ገደብ (ጣሪያ) የለውም። (30 ብር የሥራ ማስኬጃ አብሮ ይታሰባል)';
-    String ruleNoteEn = 'Minimum monthly saving is 500 ETB with no upper limit. (+30 ETB service fee applies)';
-
-    if (paymentType == 'Shares') {
-      minAmount = 1000;
-      amountController.text = '1000';
-      titleAm = 'ዕጣ (ሼር) መግዣ';
-      titleEn = 'Buy Society Shares';
-      ruleNoteAm = '1 ሼር = 1,000 ብር። ዝቅተኛው የሼር ግዢ 1,000 ብር ሲሆን ወደ ላይ ገደብ የለውም።';
-      ruleNoteEn = '1 Share = 1,000 ETB. Minimum purchase is 1,000 ETB with no upper limit.';
-    } else if (paymentType == 'Registration') {
-      minAmount = 1000;
-      amountController.text = '1000';
-      titleAm = 'የአባልነት መመዝገቢያ ክፍያ';
-      titleEn = 'Membership Registration Fee';
-      ruleNoteAm = 'የአባልነት መመዝገቢያ ክፍያ አንድ ጊዜ 1,000 ብር ነው።';
-      ruleNoteEn = 'One-time membership registration fee is 1,000 ETB.';
-    } else if (paymentType == 'LoanRepayment') {
-      minAmount = 100;
-      amountController.text = member.monthlyInstallment > 0
-          ? member.monthlyInstallment.toStringAsFixed(0)
-          : '';
-      titleAm = 'የብድር ክፍያ መመለሻ';
-      titleEn = 'Loan Repayment';
-      ruleNoteAm = 'ቀሪ ብድርዎ፦ ${member.loanRemaining.toStringAsFixed(2)} ብር';
-      ruleNoteEn = 'Remaining Loan Balance: ${member.loanRemaining.toStringAsFixed(2)} ETB';
-    } else {
-      amountController.text = '500';
-    }
+    final amountCtrl = TextEditingController(text: minAmount.toStringAsFixed(0));
+    final receiptCtrl = TextEditingController();
+    String screenshotPath = '';
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: MelhikTheme.cardDark,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (ctx, setModalState) {
             return Padding(
-              padding: EdgeInsets.only(
-                left: 18,
-                right: 18,
-                top: 18,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -195,136 +149,99 @@ class _DashboardTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          store.tr(titleAm, titleEn),
-                          style: const TextStyle(
-                            color: MelhikTheme.gold,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        const MelhikLogoWidget(size: 36),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            paymentType,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: MelhikTheme.accentGold,
+                            ),
                           ),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.pop(ctx),
                           icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: MelhikTheme.primaryGreen.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(10),
+                        color: MelhikTheme.primaryGreen.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: MelhikTheme.primaryGreen),
                       ),
                       child: Text(
-                        store.tr(ruleNoteAm, ruleNoteEn),
-                        style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                        store.tr(
+                          '• ወርሐዊ ቁጠባ፡ ዝቅተኛው 500 ብር (ወደ ላይ ገደብ የለውም)
+• 1 ሼር = 1,000 ብር  |  መመዝገቢያ = 1,000 ብር',
+                          '• Monthly Savings: Min 500 ETB (No upper limit)
+• 1 Share = 1,000 ETB  |  Registration = 1,000 ETB',
+                        ),
+                        style: const TextStyle(fontSize: 12.5, color: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
-                      controller: amountController,
+                      controller: amountCtrl,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
                       decoration: InputDecoration(
-                        labelText: store.tr('የገንዘብ መጠን (ብር) *', 'Amount (ETB) *'),
-                        labelStyle: const TextStyle(color: Colors.white70),
-                        filled: true,
-                        fillColor: MelhikTheme.bgDark,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        labelText: store.tr('የክፍያ መጠን (ETB)', 'Payment Amount (ETB)'),
+                        prefixIcon: const Icon(Icons.payments, color: MelhikTheme.accentGold),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
-                      controller: receiptNoController,
-                      style: const TextStyle(color: Colors.white),
+                      controller: receiptCtrl,
                       decoration: InputDecoration(
-                        labelText: store.tr('የባንክ / ቴሌብር ደረሰኝ ቁጥር *', 'Bank / Telebirr Reference No. *'),
-                        labelStyle: const TextStyle(color: Colors.white70),
-                        filled: true,
-                        fillColor: MelhikTheme.bgDark,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        labelText: store.tr('የባንክ ደረሰኝ / FT ቁጥር', 'Bank Receipt / FT Number'),
+                        prefixIcon: const Icon(Icons.receipt, color: MelhikTheme.accentGold),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    InkWell(
-                      onTap: () async {
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        side: BorderSide(
+                          color: screenshotPath.isNotEmpty
+                              ? MelhikTheme.emeraldLight
+                              : MelhikTheme.accentGold,
+                        ),
+                      ),
+                      onPressed: () async {
                         final picker = ImagePicker();
                         final picked = await picker.pickImage(source: ImageSource.gallery);
                         if (picked != null) {
-                          setModalState(() {
-                            screenshotPath = picked.path;
-                          });
+                          setModalState(() => screenshotPath = picked.path);
                         }
                       },
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: MelhikTheme.bgDark,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: screenshotPath != null
-                                ? MelhikTheme.primaryGreen
-                                : MelhikTheme.gold.withOpacity(0.6),
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              screenshotPath != null
-                                  ? Icons.check_circle
-                                  : Icons.upload_file,
-                              color: screenshotPath != null
-                                  ? MelhikTheme.primaryGreen
-                                  : MelhikTheme.gold,
-                              size: 30,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              screenshotPath != null
-                                  ? store.tr('የክፍያ ስክሪንሾት ተያይዟል ✓', 'Payment Screenshot Attached ✓')
-                                  : store.tr('የክፍያ ማረጋገጫ ስክሪንሾት ይጫኑ *', 'Upload Payment Screenshot *'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
+                      icon: Icon(
+                        screenshotPath.isNotEmpty ? Icons.check_circle : Icons.upload_file,
+                        color: screenshotPath.isNotEmpty
+                            ? MelhikTheme.emeraldLight
+                            : MelhikTheme.accentGold,
+                      ),
+                      label: Text(
+                        screenshotPath.isNotEmpty
+                            ? store.tr('የክፍያ ስክሪንሾት ተያይዟል ✓', 'Payment Screenshot Attached ✓')
+                            : store.tr(
+                                'የክፍያ ማረጋገጫ ስክሪንሾት ይጫኑ (Screenshot)',
+                                'Upload Payment Receipt Screenshot',
                               ),
-                            ),
-                            if (screenshotPath != null) ...[
-                              const SizedBox(height: 8),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.file(
-                                  File(screenshotPath!),
-                                  height: 90,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
-                      height: 48,
                       child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: MelhikTheme.primaryGreen,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                         onPressed: () {
-                          final amt = double.tryParse(amountController.text.trim()) ?? 0;
+                          final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
                           if (amt < minAmount) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -332,58 +249,50 @@ class _DashboardTab extends StatelessWidget {
                                 content: Text(
                                   store.tr(
                                     'ዝቅተኛው የክፍያ መጠን ${minAmount.toStringAsFixed(0)} ብር መሆን አለበት!',
-                                    'Minimum payment amount must be ${minAmount.toStringAsFixed(0)} ETB!',
+                                    'Minimum payment amount is ${minAmount.toStringAsFixed(0)} ETB!',
                                   ),
                                 ),
                               ),
                             );
                             return;
                           }
-                          if (receiptNoController.text.trim().isEmpty || screenshotPath == null) {
+                          if (receiptCtrl.text.trim().isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: Colors.red.shade700,
                                 content: Text(
-                                  store.tr(
-                                    'እባክዎ የደረሰኝ ቁጥር እና የክፍያ ስክሪንሾት ያስገቡ!',
-                                    'Please enter receipt number and upload screenshot!',
-                                  ),
+                                  store.tr('እባክዎ የደረሰኝ ቁጥር ያስገቡ!', 'Please enter receipt number!'),
                                 ),
                               ),
                             );
                             return;
                           }
-
-                          store.submitPaymentReceipt(
-                            memberId: member.memberId,
-                            memberName: member.fullName,
-                            type: paymentType,
-                            amount: amt,
-                            receiptNumber: receiptNoController.text.trim(),
-                            screenshotPath: screenshotPath!,
+                          store.submitReceipt(
+                            PaymentReceipt(
+                              id: 'REC-${DateTime.now().millisecondsSinceEpoch}',
+                              memberId: member.memberId,
+                              memberName: member.fullName,
+                              type: paymentType,
+                              amount: amt,
+                              receiptNumber: receiptCtrl.text.trim(),
+                              paymentDate: DateTime.now().toString().split(' ').first,
+                              photoPath: screenshotPath,
+                              status: 'Pending',
+                            ),
                           );
-
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               backgroundColor: MelhikTheme.primaryGreen,
                               content: Text(
                                 store.tr(
-                                  'የክፍያ ማረጋገጫዎ ለአድሚን ተልኳል፤ ሲረጋገጥ ሂሳብዎ ይጨምራል!',
-                                  'Payment proof sent to Admin for approval!',
+                                  'የክፍያ ማረጋገጫዎ ለአድሚን ተልኳል! ሲጸድቅ ሂሳብዎ ይጨምራል።',
+                                  'Payment proof sent for admin approval!',
                                 ),
                               ),
                             ),
                           );
                         },
-                        child: Text(
-                          store.tr('የክፍያ ማረጋገጫ ላክ', 'Submit Payment Proof'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: Text(store.tr('ክፍያውን ላክ (Submit)', 'Submit Payment')),
                       ),
                     ),
                   ],
@@ -396,17 +305,68 @@ class _DashboardTab extends StatelessWidget {
     );
   }
 
+  void _showGuidelinesDialog(BuildContext context) {
+    final store = AppStore.instance;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: MelhikTheme.cardDark,
+        title: Row(
+          children: [
+            const MelhikLogoWidget(size: 32),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                store.tr('የማኅበሩ ዋና ህጎች', 'Society Key Rules'),
+                style: const TextStyle(color: MelhikTheme.accentGold, fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          store.tr(
+            '• መመዝገቢያ ክፍያ: 1,000 ብር
+'
+            '• ዝቅተኛ ዕጣ (ሼር): 1,000 ብር (እስከ 4 ወር የሚጠናቀቅ)
+'
+            '• ወርሐዊ ቁጠባ: ከ500 ብር ጀምሮ ያለ ገደብ
+'
+            '• ወርሐዊ የሥራ ማስኬጃ: 30 ብር
+'
+            '• ብድር: 6 ወር የቆጠበ እስከ 3x ቁጠባ (12% ወለድ)',
+            '• Registration Fee: 1,000 ETB
+'
+            '• Minimum Share: 1,000 ETB (payable within 4 months)
+'
+            '• Monthly Savings: From 500 ETB with no upper cap
+'
+            '• Monthly Service Fee: 30 ETB
+'
+            '• Loan: After 6 mos saving, up to 3x savings (12% interest)',
+          ),
+          style: const TextStyle(height: 1.5, fontSize: 13.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(store.tr('ዝጋ', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
     final member = store.currentMember!;
-    final loanCapacity = member.savings * 3;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Greeting Row
           Row(
             children: [
               Expanded(
@@ -414,25 +374,30 @@ class _DashboardTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      store.tr('ሰላም፣ ${member.fullName}!', 'Welcome, ${member.fullName}!'),
+                      store.tr('ሰላም፣ ${member.fullName}!', 'Hello, ${member.fullName}!'),
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
-                      '${member.memberId} | ${member.gender} | ${member.age} ${store.tr("ዓመት", "Yrs")}',
-                      style: const TextStyle(color: MelhikTheme.gold, fontSize: 12),
+                      store.tr(
+                        'የነገ ዕረፍትዎ የዛሬ ምርጫዎ ነው!',
+                        "Your Tomorrow's Rest is Today's Choice!",
+                      ),
+                      style: const TextStyle(color: MelhikTheme.accentGold, fontSize: 12.5),
                     ),
                   ],
                 ),
               ),
-              const MelhikLogoWidget(size: 46),
+              const MelhikLogoWidget(size: 48),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+
+          // Emerald Balance Card
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
@@ -442,64 +407,56 @@ class _DashboardTab extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00794C).withOpacity(0.35),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: MelhikTheme.accentGold.withOpacity(0.5)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          member.memberId,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            member.memberId,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Text(
-                            'Fayda ✓',
-                            style: TextStyle(color: Colors.white, fontSize: 11),
-                          ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          const Icon(Icons.verified, color: MelhikTheme.accentGold, size: 15),
+                        ],
+                      ),
                     ),
+                    const Spacer(),
                     IconButton(
-                      onPressed: () => store.toggleHideBalances(),
                       icon: Icon(
                         store.hideBalances ? Icons.visibility_off : Icons.visibility,
                         color: Colors.white,
                       ),
+                      onPressed: () => store.toggleHideBalances(),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
                 Text(
                   store.tr('መደበኛ የቁጠባ ሂሳብ (Regular Savings)', 'Regular Savings Balance'),
                   style: const TextStyle(color: Colors.white70, fontSize: 12.5),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _maskAmount(store, member.savings),
+                  store.formatAmount(member.savings),
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 26,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -511,16 +468,15 @@ class _DashboardTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          store.tr('ዕጣ / ሼር (Shares)', 'Society Shares'),
-                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          store.tr('ዕጣ / ሼር (Shares)', 'Shares'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
                         ),
-                        const SizedBox(height: 2),
                         Text(
-                          _maskAmount(store, member.shares),
+                          store.formatAmount(member.shares),
                           style: const TextStyle(
-                            color: MelhikTheme.gold,
-                            fontSize: 15,
+                            color: MelhikTheme.accentGold,
                             fontWeight: FontWeight.bold,
+                            fontSize: 15,
                           ),
                         ),
                       ],
@@ -529,16 +485,15 @@ class _DashboardTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          store.tr('የብድር አቅም (ቁጠባ × 3)', 'Loan Capacity (3x)'),
-                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          store.tr('የብድር አቅም (3x ቁጠባ)', 'Loan Capacity (3x)'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
                         ),
-                        const SizedBox(height: 2),
                         Text(
-                          _maskAmount(store, loanCapacity),
+                          store.formatAmount(member.loanCapacity),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
                             fontWeight: FontWeight.bold,
+                            fontSize: 15,
                           ),
                         ),
                       ],
@@ -548,244 +503,153 @@ class _DashboardTab extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+
+          const SizedBox(height: 20),
           Text(
             store.tr('ፈጣን አገልግሎቶች (Quick Services)', 'Quick Services'),
-            style: const TextStyle(
-              color: MelhikTheme.gold,
-              fontSize: 15.5,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
           ),
           const SizedBox(height: 12),
+
           GridView.count(
-            crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 12,
+            crossAxisCount: 2,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.45,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.55,
             children: [
-              _QuickActionCard(
-                icon: Icons.savings,
-                color: const Color(0xFF00794C),
+              _serviceTile(
+                icon: Icons.savings_rounded,
                 title: store.tr('ቁጠባ ክፈል', 'Pay Savings'),
-                subtitle: store.tr('ከ500 ብር ጀምሮ ያለገደብ', 'From 500 ETB (No Cap)'),
-                onTap: () => _openPaymentSheet(context, 'Savings'),
+                subtitle: store.tr('ከ500 ብር ጀምሮ ያለገደብ', 'Min 500 ETB (No cap)'),
+                onTap: () => _openPaymentSheet(
+                  context,
+                  store.tr('ወርሐዊ ቁጠባ (Savings)', 'Monthly Savings'),
+                  500,
+                ),
               ),
-              _QuickActionCard(
-                icon: Icons.pie_chart,
-                color: const Color(0xFFD4AF37),
+              _serviceTile(
+                icon: Icons.pie_chart_rounded,
                 title: store.tr('ሼር ግዛ', 'Buy Shares'),
                 subtitle: store.tr('1 ሼር = 1,000 ብር', '1 Share = 1,000 ETB'),
-                onTap: () => _openPaymentSheet(context, 'Shares'),
+                onTap: () => _openPaymentSheet(
+                  context,
+                  store.tr('የዕጣ / ሼር ግዢ (Shares)', 'Share Purchase'),
+                  1000,
+                ),
               ),
-              _QuickActionCard(
-                icon: Icons.how_to_reg,
-                color: const Color(0xFF2563EB),
+              _serviceTile(
+                icon: Icons.app_registration_rounded,
                 title: store.tr('መመዝገቢያ ክፈል', 'Pay Registration'),
-                subtitle: store.tr('አንድ ጊዜ 1,000 ብር', 'One-time 1,000 ETB'),
-                onTap: () => _openPaymentSheet(context, 'Registration'),
+                subtitle: store.tr('1,000 ብር', '1,000 ETB'),
+                onTap: () => _openPaymentSheet(
+                  context,
+                  store.tr('የመመዝገቢያ ክፍያ (Registration)', 'Registration Fee'),
+                  1000,
+                ),
               ),
-              _QuickActionCard(
-                icon: Icons.payments,
-                color: const Color(0xFFDC2626),
+              _serviceTile(
+                icon: Icons.payments_rounded,
                 title: store.tr('ብድር መልስ', 'Repay Loan'),
-                subtitle: store.tr('ወርሐዊ ብድር ክፍያ', 'Monthly Loan Return'),
-                onTap: () => _openPaymentSheet(context, 'LoanRepayment'),
+                subtitle: store.tr('ወርሐዊ ብድር መክፈያ', 'Loan Repayment'),
+                onTap: () => _openPaymentSheet(
+                  context,
+                  store.tr('የብድር ተመላሽ (Loan Repayment)', 'Loan Repayment'),
+                  100,
+                ),
               ),
-              _QuickActionCard(
-                icon: Icons.account_balance,
-                color: const Color(0xFF0D9488),
+              _serviceTile(
+                icon: Icons.account_balance_wallet_rounded,
                 title: store.tr('የማኅበሩ ካፒታል', 'Society Capital'),
-                subtitle: _maskAmount(store, store.netTotalCapital),
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      backgroundColor: MelhikTheme.cardDark,
-                      title: Text(
-                        store.tr('የማኅበሩ ጠቅላላ ካፒታል', 'Total Society Capital'),
-                        style: const TextStyle(color: MelhikTheme.gold),
-                      ),
-                      content: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                subtitle: store.formatAmount(store.totalSocietyCapital),
+                onTap: () => onNavigateTab(3),
+              ),
+              _serviceTile(
+                icon: Icons.menu_book_rounded,
+                title: store.tr('መመሪያና ያግኙን', 'Guidelines & Contact'),
+                subtitle: store.tr('ህጎች እና ስልክ/ቴሌግራም', 'Rules & Contact Info'),
+                onTap: () => _showGuidelinesDialog(context),
+              ),
+            ],
+          ),
+
+          if (store.announcements.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              store.tr('የማኅበሩ ማስታወቂያዎች', 'Society Announcements'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+            const SizedBox(height: 10),
+            ...store.announcements.take(3).map((ann) {
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Text(
-                            '${store.tr("ንቁ አባላት", "Active Members")}: ${store.activeMembersCount}',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${store.tr("ጠቅላላ ቁጠባ", "Total Savings")}: ${store.totalSavingsAll.toStringAsFixed(2)} ብር',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${store.tr("ጠቅላላ ሼር", "Total Shares")}: ${store.totalSharesAll.toStringAsFixed(2)} ብር',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${store.tr("የተጣራ ካፒታል", "Net Capital")}: ${store.netTotalCapital.toStringAsFixed(2)} ብር',
-                            style: const TextStyle(
-                              color: MelhikTheme.gold,
-                              fontWeight: FontWeight.bold,
+                          const Icon(Icons.campaign, color: MelhikTheme.accentGold, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              ann['title'] ?? '',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: MelhikTheme.accentGold,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(store.tr('ዝጋ', 'Close')),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              _QuickActionCard(
-                icon: Icons.support_agent,
-                color: const Color(0xFF7C3AED),
-                title: store.tr('መመሪያና ያግኙን', 'Rules & Contact'),
-                subtitle: '0920714309 / 0912720531',
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      backgroundColor: MelhikTheme.cardDark,
-                      title: Text(
-                        store.tr('የማኅበሩ መመሪያና አድራሻ', 'Society Rules & Contact'),
-                        style: const TextStyle(color: MelhikTheme.gold),
+                      const SizedBox(height: 6),
+                      Text(
+                        ann['message'] ?? '',
+                        style: const TextStyle(color: Colors.white70, fontSize: 13),
                       ),
-                      content: Text(
-                        store.tr(
-                          '• መመዝገቢያ: 1,000 ብር
-• ዝቅተኛ ሼር: 1,000 ብር
-• ወርሐዊ ቁጠባ: ከ500 ብር ጀምሮ ያለ ገደብ
-• ወርሐዊ የሥራ ማስኬጃ: 30 ብር
-• ብድር: 6 ወር የቆጠበ እስከ 3x ቁጠባ (12% ወለድ)
-
-ስልክ: 0920714309 / 0912720531
-ቴሌግራም: @Lifeismuchboring / @iyob31',
-                          '• Registration: 1,000 ETB
-• Min Share: 1,000 ETB
-• Monthly Saving: From 500 ETB (No upper limit)
-• Service Fee: 30 ETB/month
-• Loan: After 6 months saving, up to 3x (12% interest)
-
-Phone: 0920714309 / 0912720531
-Telegram: @Lifeismuchboring / @iyob31',
-                        ),
-                        style: const TextStyle(color: Colors.white, height: 1.45),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(store.tr('እሺ', 'OK')),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (store.announcements.isNotEmpty) ...[
-            Text(
-              store.tr('የማኅበሩ ማስታወቂያዎች', 'Society Announcements'),
-              style: const TextStyle(
-                color: MelhikTheme.gold,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...store.announcements.take(2).map(
-                  (ann) => Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: MelhikTheme.cardDark,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: MelhikTheme.gold.withOpacity(0.4)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ann.title,
-                          style: const TextStyle(
-                            color: MelhikTheme.gold,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          ann.message,
-                          style: const TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
+              );
+            }),
           ],
         ],
       ),
     );
   }
-}
 
-class _QuickActionCard extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _QuickActionCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _serviceTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: MelhikTheme.cardDark,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF1F2937)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: MelhikTheme.borderDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
+            Icon(icon, color: MelhikTheme.accentGold, size: 26),
             const Spacer(),
             Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 13.5,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 2),
@@ -793,7 +657,7 @@ class _QuickActionCard extends StatelessWidget {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white60, fontSize: 11),
+              style: const TextStyle(fontSize: 11, color: MelhikTheme.textSecondary),
             ),
           ],
         ),
