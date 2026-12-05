@@ -16,17 +16,18 @@ jobs:
           mkdir -p /tmp/melhik_build
           cd /tmp/melhik_build
           flutter create . --project-name melhik_sacco
-          flutter pub add image_picker:^1.1.2 file_picker:^8.1.2 google_mlkit_text_recognition:^0.13.1 image:^4.2.0 url_launcher:^6.3.0
+          flutter pub add image_picker:^1.1.2 file_picker:^8.1.2 excel:^4.0.6 google_mlkit_text_recognition:^0.13.1 image:^4.2.0 url_launcher:^6.3.0
           rm -rf lib
           cp -r $GITHUB_WORKSPACE/lib .
           mkdir -p assets
           cp $GITHUB_WORKSPACE/Logo.png assets/logo.png
+          cp $GITHUB_WORKSPACE/Logo.png Logo.png
           sed -i 's/android:label="melhik_sacco"/android:label="መልሕቅ|MELHIK"/g' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
           echo "-dontwarn com.google.mlkit.vision.text.**" >> android/app/proguard-rules.pro
           sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug\n            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"/g' android/app/build.gradle || true
-          sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png/g' pubspec.yaml
+          sed -i 's/uses-material-design: true/uses-material-design: true\n  assets:\n    - assets\/logo.png\n    - Logo.png/g' pubspec.yaml
           cp assets/logo.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           cp assets/logo.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
