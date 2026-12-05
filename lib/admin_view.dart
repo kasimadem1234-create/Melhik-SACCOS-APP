@@ -1,42 +1,79 @@
 import 'package:flutter/material.dart';
 import 'store.dart';
 
-class AdminView extends StatefulWidget {
-  const AdminView({super.key});
+class AdminDashboardScreen extends StatefulWidget {
+  const AdminDashboardScreen({super.key});
 
   @override
-  State<AdminView> createState() => _AdminViewState();
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminViewState extends State<AdminView> {
-  final _reasonController = TextEditingController();
-  final _amountController = TextEditingController();
-  final _authorizedByController = TextEditingController();
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int _tabIndex = 0;
 
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    _amountController.dispose();
-    _authorizedByController.dispose();
-    super.dispose();
-  }
+  void _openAddExpenseDialog() {
+    final store = AppStore.instance;
+    final reasonCtrl = TextEditingController();
+    final amountCtrl = TextEditingController();
+    final authCtrl = TextEditingController(text: 'ሥራ አመራር ቦርድ (Board)');
 
-  void _saveExpense() {
-    final reason = _reasonController.text.trim();
-    final amount = double.tryParse(_amountController.text.trim()) ?? 0;
-    final authBy = _authorizedByController.text.trim();
-
-    if (reason.isNotEmpty && amount > 0 && authBy.isNotEmpty) {
-      AppStore.instance.addExpense(reason, amount, authBy);
-      _reasonController.clear();
-      _amountController.clear();
-      _authorizedByController.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStore.instance.tr('ወጪው በተሳካ ሁኔታ ተመዝግቧል!', 'Expense recorded successfully!')),
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(store.tr('አዲስ የማኅበር ወጪ መዝግብ', 'Record SACCOS Expense')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reasonCtrl,
+              decoration: InputDecoration(
+                labelText: store.tr('የወጪው ምክንያት', 'Expense Reason'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: amountCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: store.tr('የብር መጠን (ETB)', 'Amount (ETB)'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: authCtrl,
+              decoration: InputDecoration(
+                labelText: store.tr('ያጸደቀው አካል', 'Authorized By'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
         ),
-      );
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(store.tr('ይቅር', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
+              if (reasonCtrl.text.trim().isNotEmpty && amt > 0) {
+                store.addExpense(reasonCtrl.text.trim(), amt, authCtrl.text.trim());
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: const Color(0xFF00794C),
+                    content: Text(store.tr('ወጪው በትክክል ተመዝግቧል!', 'Expense recorded!')),
+                  ),
+                );
+              }
+            },
+            child: Text(store.tr('መዝግብ', 'Save')),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -46,185 +83,120 @@ class _AdminViewState extends State<AdminView> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
+        final user = store.currentUser;
+
+        final List<Widget> tabs = [
+          _buildOverviewTab(store),
+          _buildReceiptsTab(store),
+          _buildLoansTab(store),
+          _buildMembersTab(store),
+        ];
+
         return Scaffold(
           appBar: AppBar(
-            title: Text(store.tr('የአድሚን መቆጣጠሪያ ገጽ', 'Admin Dashboard')),
+            title: Text(store.tr('የአስተዳዳሪ (Admin) ዳሽቦርድ', 'Admin Dashboard')),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: InkWell(
+                  onTap: () => store.toggleLanguage(),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white70),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.language, size: 15, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          store.isAmharic ? 'EN' : 'አማ',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(12),
+          body: Column(
             children: [
-              // 1. Excel Sheet መጫኛ እና መመሪያዎቹ ከታች በሚያምር ሁኔታ
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
+              // በሁሉም ገጽ ላይ የሚታይ የመሰረታዊ መረጃ ባነር
+              if (user != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF0B3B2B),
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFD4AF37), width: 2),
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        store.tr('1. የአባላት መረጃ መጫኛ (Excel Upload)', '1. Upload Members Excel Sheet'),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(store.tr('Excel ፋይል መምረጫ ተከፍቷል...', 'Opening file picker...')),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.upload_file),
-                          label: Text(store.tr('Excel ፋይል ይጫኑ (.xlsx)', 'Upload Excel File (.xlsx)')),
+                        '${store.tr("ተጠቃሚ", "Operator")}: ${user.fullName}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.teal.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.teal.shade200),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              store.tr('📌 የExcel አጫጫን መመሪያዎች፦', '📌 Excel Upload Guidelines:'),
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.teal),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              store.tr(
-                                '• ፋይሉ የግድ በ .xlsx ወይም .xls ፎርማት መሆን አለበት።\n'
-                                '• የመጀመሪያው ረድፍ (Header)፦ ID, Full Name, Savings, Shares, Loan መሆን አለበት።\n'
-                                '• ባዶ ረድፎች እንዳይኖሩ ያረጋግጡ።',
-                                '• File must be in .xlsx or .xls format.\n'
-                                '• First row headers must be: ID, Full Name, Savings, Shares, Loan.\n'
-                                '• Ensure there are no empty rows.',
-                              ),
-                              style: const TextStyle(fontSize: 12, height: 1.5),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 10,
+                        children: [
+                          Text(
+                            'ID: ${user.memberId}',
+                            style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 12),
+                          ),
+                          Text(
+                            '${store.tr("ጾታ", "Sex")}: ${user.gender}',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                          Text(
+                            '${store.tr("ዕድሜ", "Age")}: ${user.age}',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
+              Expanded(child: tabs[_tabIndex]),
+            ],
+          ),
+          bottomNavigationBar: BottomNavigationBar(
+            currentIndex: _tabIndex,
+            selectedItemColor: const Color(0xFF00794C),
+            unselectedItemColor: Colors.grey,
+            type: BottomNavigationBarType.fixed,
+            onTap: (i) => setState(() => _tabIndex = i),
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.analytics_outlined),
+                label: store.tr('ካፒታል', 'Capital'),
               ),
-
-              // 2. የማኅበሩ ወጪ መመዝገቢያ እና ከታች List
-              Card(
-                child: ExpansionTile(
-                  leading: const Icon(Icons.money_off, color: Colors.red),
-                  title: Text(
-                    store.tr('2. የማኅበሩ ወጪ መመዝገቢያ', '2. SACCO Expense Tracker'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextField(
-                            controller: _reasonController,
-                            decoration: InputDecoration(
-                              labelText: store.tr('የወጪው ምክንያት', 'Expense Reason'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _amountController,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: store.tr('የገንዘብ መጠን (ብር)', 'Amount (ETB)'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _authorizedByController,
-                            decoration: InputDecoration(
-                              labelText: store.tr('ወጪውን ያወጣው አካል/ኃላፊ', 'Authorized By'),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _saveExpense,
-                              child: Text(store.tr('ወጪውን መዝግብ', 'Record Expense')),
-                            ),
-                          ),
-                          const Divider(height: 24),
-                          Text(
-                            store.tr('የወጡ ወጪዎች ዝርዝር (Recorded Expenses)', 'Recorded Expenses List'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: store.expenses.length,
-                            separatorBuilder: (_, __) => const Divider(),
-                            itemBuilder: (context, index) {
-                              final exp = store.expenses[index];
-                              return ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const CircleAvatar(
-                                  backgroundColor: Colors.redAccent,
-                                  child: Icon(Icons.receipt, color: Colors.white, size: 18),
-                                ),
-                                title: Text('${exp.reason} — ${exp.amount.toStringAsFixed(2)} ብር'),
-                                subtitle: Text(
-                                  '${store.tr("ያወጣው አካል", "Authorized By")}: ${exp.authorizedBy} • ${exp.date}',
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.receipt_outlined),
+                label: store.tr('ደረሰኞች', 'Receipts'),
               ),
-
-              // 3. የማኅበሩ አጠቃላይ ካፒታል ዝርዝር
-              Card(
-                child: ExpansionTile(
-                  leading: const Icon(Icons.account_balance_wallet, color: Colors.teal),
-                  title: Text(
-                    store.tr('3. የማኅበሩ አጠቃላይ ካፒታል ዝርዝር', '3. SACCO Total Capital Breakdown'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        children: [
-                          _capitalRow(store.tr('የመመዝገቢያ ክፍያ', 'Registration Fee'), store.registrationFee),
-                          _capitalRow(store.tr('የተሰጡ ብድሮች', 'Disbursed Loans'), store.disbursedLoans),
-                          _capitalRow(store.tr('የተመለሱ ብድሮች', 'Repaid Loans'), store.repaidLoans),
-                          _capitalRow(store.tr('የተሰበሰበ ወለድ', 'Collected Interest'), store.collectedInterest),
-                          _capitalRow(store.tr('ሌሎች ገቢዎች', 'Other Income'), store.otherIncome),
-                          _capitalRow(store.tr('የትርፍ ክፍፍል', 'Profit Dividend'), store.profitDividend),
-                          const Divider(),
-                          _capitalRow(
-                            store.tr('አጠቃላይ ካፒታል', 'Total Capital'),
-                            store.totalCapital,
-                            isTotal: true,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.request_quote_outlined),
+                label: store.tr('ብድሮች', 'Loans'),
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.groups_outlined),
+                label: store.tr('አባላት', 'Members'),
               ),
             ],
           ),
@@ -233,29 +205,78 @@ class _AdminViewState extends State<AdminView> {
     );
   }
 
-  Widget _capitalRow(String label, double amount, {bool isTotal = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  // 1. የማኅበሩ ጠቅላላ ካፒታል እና ሰነዶች
+  Widget _buildOverviewTab(AppStore store) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-              fontSize: isTotal ? 13 : 12,
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF00794C),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  store.tr('የማኅበሩ የተጣራ ጠቅላላ ካፒታል', 'Net SACCOS Capital'),
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'ETB ${store.netTotalCapital.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${store.tr("ንቁ አባላት ብዛት", "Active Members")}: ${store.activeMembersCount}',
+                  style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold),
+                ),
+              ],
             ),
           ),
-          Text(
-            '${amount.toStringAsFixed(2)} ብር',
-            style: TextStyle(
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-              color: isTotal ? Colors.teal.shade800 : Colors.black87,
-              fontSize: isTotal ? 13 : 12,
-            ),
+          const SizedBox(height: 16),
+          _statRow(
+            store.tr('ጠቅላላ የአባላት ቁጠባ (ያለ ጣሪያ)', 'Total Member Savings'),
+            'ETB ${store.totalMemberSavings.toStringAsFixed(2)}',
           ),
-        ],
-      ),
-    );
-  }
+          _statRow(
+            store.tr('ጠቅላላ የአክሲዮን ዕጣ (1 ዕጣ = 1,000)', 'Total Member Shares'),
+            'ETB ${store.totalMemberShares.toStringAsFixed(2)}',
+          ),
+          _statRow(
+            store.tr('የመመዝገቢያ ገቢ (1,000 × አባላት)', 'Registration Fees (1,000 × Members)'),
+            'ETB ${store.totalRegistrationFees.toStringAsFixed(2)}',
+          ),
+          _statRow(
+            store.tr('የአገልግሎት ክፍያ ገቢ (30 × አባላት)', 'Service Fees (30 × Members)'),
+            'ETB ${store.totalServiceFees.toStringAsFixed(2)}',
+          ),
+          _statRow(
+            store.tr('ጠቅላላ ወጪዎች', 'Total Expenses'),
+            '- ETB ${store.totalExpenses.toStringAsFixed(2)}',
+            isNegative: true,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+(${m.kinRel}) | ${store.tr("ጾታ", "Sex")}: ${m.kinGender} | ${store.tr("ዕድሜ", "Age")}: ${m.kinAge} | ${m.kinPhone}',
+style: const TextStyle(fontSize: 12, color: Colors.black87),
+),
+),
+],
+),
+);
+},
+);
 }
+}
+// === END OF admin_view.dart ===
