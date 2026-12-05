@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:excel/excel.dart';
 
@@ -11,35 +10,33 @@ class MemberModel {
   String gender;
   String nationality;
   String faydaId;
-  String faydaFrontPath;
-  String faydaBackPath;
   String phone;
   String address;
   String jobSector;
   String passportPhoto;
+  String faydaFrontPhoto;
+  String faydaBackPhoto;
   bool faydaVerified;
   String pin;
-  String status; // 'Active', 'Pending'
-  bool isAdmin;
+  String status;
 
-  // Beneficiary / Kin info
   String kinName;
   String kinRel;
   String kinDob;
   int kinAge;
   String kinGender;
   String kinFaydaId;
-  String kinFaydaFrontPath;
-  String kinFaydaBackPath;
   String kinPhone;
+  String kinFaydaFrontPhoto;
+  String kinFaydaBackPhoto;
 
-  // Financial balances
   double savings;
   double shares;
   double monthlyPlan;
-  double dividend;
   double loanTaken;
   double loanPaid;
+  double dividend;
+  int savingMonthsCount;
 
   MemberModel({
     required this.memberId,
@@ -47,52 +44,51 @@ class MemberModel {
     required this.dob,
     required this.age,
     required this.gender,
-    this.nationality = 'ኢትዮጵያዊ (Ethiopian)',
+    required this.nationality,
     required this.faydaId,
-    this.faydaFrontPath = '',
-    this.faydaBackPath = '',
     required this.phone,
     required this.address,
-    this.jobSector = 'የግል ሥራ',
+    required this.jobSector,
     this.passportPhoto = '',
+    this.faydaFrontPhoto = '',
+    this.faydaBackPhoto = '',
     this.faydaVerified = true,
     required this.pin,
     this.status = 'Active',
-    this.isAdmin = false,
     required this.kinName,
     required this.kinRel,
-    this.kinDob = '01/Jan/1995',
-    this.kinAge = 30,
-    this.kinGender = 'ሴት',
+    required this.kinDob,
+    required this.kinAge,
+    required this.kinGender,
     required this.kinFaydaId,
-    this.kinFaydaFrontPath = '',
-    this.kinFaydaBackPath = '',
     required this.kinPhone,
+    this.kinFaydaFrontPhoto = '',
+    this.kinFaydaBackPhoto = '',
     this.savings = 0,
     this.shares = 0,
     this.monthlyPlan = 500,
-    this.dividend = 0,
     this.loanTaken = 0,
     this.loanPaid = 0,
+    this.dividend = 0,
+    this.savingMonthsCount = 6,
   });
 
   double get savingsInterest5Percent => savings * 0.05;
-  double get loanCapacity3x => savings * 3.0;
-  double get remainingLoan => max(0.0, loanTaken - loanPaid);
-  double get remainingLoanWithInterest12 => remainingLoan * 1.12;
-  double get guarantorAvailableCapacity => max(0.0, (savings + shares) - (remainingLoan * 0.5));
+  double get loanCapacity => savings * 3.0;
+  double get remainingLoan => (loanTaken - loanPaid) > 0 ? (loanTaken - loanPaid) : 0;
+  double get totalWealth => savings + shares + savingsInterest5Percent + dividend;
 }
 
 class PaymentReceipt {
-  String id;
-  String memberId;
-  String memberName;
-  String type; // 'Savings', 'Shares', 'Registration', 'Loan Repayment', 'Initial Registration'
-  double amount;
-  String receiptNumber;
-  String paymentDate;
-  String photoPath;
-  String status; // 'Pending', 'Approved', 'Rejected'
+  final String id;
+  final String memberId;
+  final String memberName;
+  final String type;
+  final double amount;
+  final String receiptNumber;
+  final String paymentDate;
+  final String photoPath;
+  String status;
 
   PaymentReceipt({
     required this.id,
@@ -108,20 +104,18 @@ class PaymentReceipt {
 }
 
 class LoanRequestModel {
-  String id;
-  String memberId;
-  String memberName;
-  double amount;
-  int durationMonths;
-  double monthlyInstallment;
-  double totalInterest;
-  double totalRepayment;
-  String collateralType; // 'Member Guarantor', 'Property/Asset'
-  String? guarantorId;
-  String? guarantorName;
-  String guarantorStatus; // 'NotRequired', 'Pending', 'Approved', 'Rejected'
-  String status; // 'PendingGuarantor', 'PendingAdmin', 'Approved', 'Rejected'
-  String requestDate;
+  final String id;
+  final String memberId;
+  final String memberName;
+  final double amount;
+  final int durationMonths;
+  final String purpose;
+  final String collateralType;
+  final String guarantorId;
+  final String guarantorName;
+  String guarantorStatus;
+  String adminStatus;
+  final String createdAt;
 
   LoanRequestModel({
     required this.id,
@@ -129,23 +123,24 @@ class LoanRequestModel {
     required this.memberName,
     required this.amount,
     required this.durationMonths,
-    required this.monthlyInstallment,
-    required this.totalInterest,
-    required this.totalRepayment,
+    required this.purpose,
     required this.collateralType,
-    this.guarantorId,
-    this.guarantorName,
-    this.guarantorStatus = 'NotRequired',
-    this.status = 'PendingAdmin',
-    required this.requestDate,
+    this.guarantorId = '',
+    this.guarantorName = '',
+    this.guarantorStatus = 'Not Required',
+    this.adminStatus = 'Pending',
+    required this.createdAt,
   });
+
+  double get principal => amount;
+  int get months => durationMonths;
 }
 
 class SocietyExpense {
-  String id;
-  String reason;
-  double amount;
-  String date;
+  final String id;
+  final String reason;
+  final double amount;
+  final String date;
 
   SocietyExpense({
     required this.id,
@@ -159,131 +154,110 @@ class AppStore extends ChangeNotifier {
   AppStore._internal() {
     _seedInitialData();
   }
-
   static final AppStore instance = AppStore._internal();
 
   bool isAmharic = true;
-  bool hideBalance = false;
-  MemberModel? currentUser;
+  bool hideBalances = false;
+  bool isAdminLoggedIn = false;
+  String? currentMemberId;
 
   final List<MemberModel> members = [];
   final List<PaymentReceipt> receipts = [];
-  final List<LoanRequestModel> loans = [];
+  final List<LoanRequestModel> loanRequests = [];
   final List<SocietyExpense> expenses = [];
-  final List<String> announcements = [
-    'መልሕቅ የገንዘብ ቁጠባና ብድር ኅብረት ሥራ ማኅበር — ወርሐዊ ቁጠባዎን በወቅቱ በመፈጸም የብድር አቅምዎን ያሳድጉ!',
-  ];
-
-  // Key: 'bylaw', 'policy1', 'policy2', 'policy3' -> Value: file path or file name
+  final List<Map<String, String>> announcements = [];
   final Map<String, String> uploadedPdfs = {};
 
   void _seedInitialData() {
     members.addAll([
       MemberModel(
         memberId: 'MLK/SAV/00001',
-        fullName: 'አስተዳዳሪ (Admin Melhik)',
-        dob: '10/May/1988',
-        age: 38,
-        gender: 'ወንድ',
-        faydaId: '1000200030004001',
-        phone: '0920714309',
-        address: 'አዲስ አበባ፣ ቦሌ ክ/ከተማ',
-        jobSector: 'የማኅበሩ ሥራ አስኪያጅ',
+        fullName: '釆犪墵釅� 釆ㄡ墵釈� 釄炨垕',
+        dob: '15/Mar/1992',
+        age: 34,
+        gender: '釈堘姇釈�',
+        nationality: '釆⑨壍釈尩釈媻 (Ethiopian)',
+        faydaId: '4589-2310-8874',
+        phone: '+251911223344',
+        address: '釆犪嫴釄� 釆犪墵釅ａ崳 釅︶垖 釆�/釆ㄡ壈釄�',
+        jobSector: '釈ㄡ實釄� 釄メ埆',
+        faydaVerified: true,
         pin: '1234',
         status: 'Active',
-        isAdmin: true,
-        kinName: 'ሳራ ተስፋዬ',
-        kinRel: 'ባለቤት',
-        kinFaydaId: '1000200030004002',
-        kinPhone: '0911223344',
-        savings: 45000,
-        shares: 20000,
-        monthlyPlan: 2000,
-        dividend: 3200,
-        loanTaken: 0,
-        loanPaid: 0,
+        kinName: '釅滇實釄滇壍 釆ㄡ墵釈� 釄炨垕',
+        kinRel: '釆メ垍釅�',
+        kinDob: '22/Oct/1996',
+        kinAge: 30,
+        kinGender: '釄瘁壍',
+        kinFaydaId: '7741-9023-1145',
+        kinPhone: '+251922334455',
+        savings: 15000,
+        shares: 5000,
+        monthlyPlan: 1500,
+        loanTaken: 10000,
+        loanPaid: 4000,
+        dividend: 850,
+        savingMonthsCount: 10,
       ),
       MemberModel(
         memberId: 'MLK/SAV/00002',
-        fullName: 'አበበ ከበደ ሞላ',
-        dob: '15/Mar/1992',
-        age: 34,
-        gender: 'ወንድ',
-        faydaId: '2000300040005001',
-        phone: '0912720531',
-        address: 'አዲስ አበባ፣ የካ ክ/ከተማ',
-        jobSector: 'ነጋዴ',
-        pin: '1111',
-        status: 'Active',
-        isAdmin: false,
-        kinName: 'ትግስት ከበደ ሞላ',
-        kinRel: 'እህት',
-        kinFaydaId: '2000300040005002',
-        kinPhone: '0911556677',
-        savings: 18000,
-        shares: 10000,
-        monthlyPlan: 1500,
-        dividend: 1450,
-        loanTaken: 15000,
-        loanPaid: 5000,
-      ),
-      MemberModel(
-        memberId: 'MLK/SAV/00003',
-        fullName: 'መቅደስ ታደሰ ዓለሙ',
-        dob: '22/Aug/1995',
-        age: 31,
-        gender: 'ሴት',
-        faydaId: '3000400050006001',
-        phone: '0911000003',
-        address: 'አዲስ አበባ፣ ንፋስ ስልክ ላፍቶ',
-        jobSector: 'የመንግሥት ሠራተኛ',
+        fullName: '釄搬垕釄涐媻釅� 釅翅嫲釄� 釋堘墺釄�',
+        dob: '08/Jul/1994',
+        age: 32,
+        gender: '釄瘁壍',
+        nationality: '釆⑨壍釈尩釈媻 (Ethiopian)',
+        faydaId: '8821-5409-3312',
+        phone: '+251912345678',
+        address: '釆犪嫴釄� 釆犪墵釅ａ崳 釈ㄡ姭 釆�/釆ㄡ壈釄�',
+        jobSector: '釈ㄡ垬釆曖實釄メ壍 釄犪埆釅搬姏',
+        faydaVerified: true,
         pin: '2222',
         status: 'Active',
-        isAdmin: false,
-        kinName: 'ዳዊት ታደሰ ዓለሙ',
-        kinRel: 'ወንድም',
-        kinFaydaId: '3000400050006002',
-        kinPhone: '0911889900',
-        savings: 30000,
-        shares: 15000,
-        monthlyPlan: 2500,
-        dividend: 2400,
+        kinName: '釈翅媻釅� 釅翅嫲釄� 釋堘墺釄�',
+        kinRel: '釈堘姇釈滇垵',
+        kinDob: '12/Jan/1990',
+        kinAge: 36,
+        kinGender: '釈堘姇釈�',
+        kinFaydaId: '3319-7845-6620',
+        kinPhone: '+251913456789',
+        savings: 24000,
+        shares: 8000,
+        monthlyPlan: 2000,
         loanTaken: 0,
         loanPaid: 0,
+        dividend: 1200,
+        savingMonthsCount: 12,
       ),
     ]);
 
     receipts.addAll([
       PaymentReceipt(
         id: 'REC-1001',
-        memberId: 'MLK/SAV/00002',
-        memberName: 'አበበ ከበደ ሞላ',
-        type: 'Savings',
-        amount: 3000,
-        receiptNumber: 'CBE-99887766',
+        memberId: 'MLK/SAV/00001',
+        memberName: '釆犪墵釅� 釆ㄡ墵釈� 釄炨垕',
+        type: 'Regular Savings',
+        amount: 1500,
+        receiptNumber: 'FT260918821',
         paymentDate: '2026-11-28',
         status: 'Approved',
       ),
       PaymentReceipt(
         id: 'REC-1002',
-        memberId: 'MLK/SAV/00003',
-        memberName: 'መቅደስ ታደሰ ዓለሙ',
-        type: 'Shares',
-        amount: 5000,
-        receiptNumber: 'TELE-55443322',
-        paymentDate: '2026-12-02',
-        status: 'Pending',
+        memberId: 'MLK/SAV/00001',
+        memberName: '釆犪墵釅� 釆ㄡ墵釈� 釄炨垕',
+        type: 'Buy Shares',
+        amount: 2000,
+        receiptNumber: 'FT260919942',
+        paymentDate: '2026-12-01',
+        status: 'Approved',
       ),
     ]);
 
-    expenses.add(
-      SocietyExpense(
-        id: 'EXP-1',
-        reason: 'የቢሮ ጽሕፈት መሣሪያዎች እና ህትመት',
-        amount: 1200,
-        date: '2026-11-15',
-      ),
-    );
+    announcements.add({
+      'title': '釋犪墔釄嬦垕 釋夅墸釆� 釆メ姄 釈ㄡ壍釄崓 釆崓釐嶀垗 釄涐埖釅翅媹釅傖嫬',
+      'date': '2026-12-05',
+      'body': '釈嶀嫷 釈ㄡ垬釄嶀垥釅� 釅佱尃釅ａ姄 釅メ嫷釄� 釄涐妳釅犪埈 釆犪墸釄嬦壍釐� 釈ㄡ嫇釄樶壉 釈ㄡ壍釄崓 釈滇埈釄� 釄滇垖釅� 釅搬尃釆撫墔釅� 釅犪嫧釆犪墸釄嬦壍 釄傖埑釅� 釋堘墷 釄樶嫲釄ㄡ寜釆� 釆メ姄釄翅媿釅冡垐釆曖崲',
+    });
   }
 
   String tr(String am, String en) => isAmharic ? am : en;
@@ -293,24 +267,66 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleHideBalance() {
-    hideBalance = !hideBalance;
+  void toggleHideBalances() {
+    hideBalances = !hideBalances;
     notifyListeners();
   }
 
-  String formatMoney(double val) {
-    if (hideBalance) return '****';
-    return '${val.toStringAsFixed(2)} ETB';
+  MemberModel? get currentMember {
+    if (currentMemberId == null) return null;
+    try {
+      return members.firstWhere((m) => m.memberId == currentMemberId);
+    } catch (_) {
+      return members.isNotEmpty ? members.first : null;
+    }
   }
 
+  List<MemberModel> get activeMembers =>
+      members.where((m) => m.status == 'Active').toList();
+
+  List<MemberModel> get pendingMembers =>
+      members.where((m) => m.status == 'Pending').toList();
+
+  double get totalSocietySavings =>
+      members.fold(0.0, (sum, m) => sum + m.savings);
+
+  double get totalSocietyShares =>
+      members.fold(0.0, (sum, m) => sum + m.shares);
+
+  double get totalServiceFeeIncome =>
+      members.fold(0.0, (sum, m) => sum + (m.savingMonthsCount * 30.0));
+
+  double get totalDistributedLoans =>
+      members.fold(0.0, (sum, m) => sum + m.remainingLoan);
+
+  double get totalSocietyExpenses =>
+      expenses.fold(0.0, (sum, e) => sum + e.amount);
+
+  double get totalExpenses => totalSocietyExpenses;
+
+  double get netSocietyCapital =>
+      (totalSocietySavings + totalSocietyShares + totalServiceFeeIncome) -
+      totalSocietyExpenses;
+
   bool login(String identifier, String pin) {
-    final cleanId = identifier.trim().toLowerCase();
+    final cleanId = identifier.trim();
     final cleanPin = pin.trim();
+
+    if ((cleanId.toLowerCase() == 'admin' || cleanId == '0920714309') &&
+        cleanPin == '0000') {
+      isAdminLoggedIn = true;
+      currentMemberId = members.isNotEmpty ? members.first.memberId : null;
+      notifyListeners();
+      return true;
+    }
+
     for (final m in members) {
-      if ((m.phone.toLowerCase() == cleanId ||
-              m.memberId.toLowerCase() == cleanId) &&
+      if ((m.memberId.toLowerCase() == cleanId.toLowerCase() ||
+              m.phone == cleanId ||
+              m.phone.endsWith(cleanId)) &&
           m.pin == cleanPin) {
-        currentUser = m;
+        isAdminLoggedIn = false;
+        currentMemberId = m.memberId;
         notifyListeners();
         return true;
       }
@@ -319,20 +335,15 @@ class AppStore extends ChangeNotifier {
   }
 
   void logout() {
-    currentUser = null;
+    isAdminLoggedIn = false;
+    currentMemberId = null;
     notifyListeners();
   }
 
-  void changeCurrentUserPin(String newPin) {
-    if (currentUser != null && newPin.length == 4) {
-      currentUser!.pin = newPin;
-      notifyListeners();
-    }
-  }
-
-  void registerMember(MemberModel newMember) {
-    members.add(newMember);
-    currentUser = newMember;
+  void registerMember(MemberModel member) {
+    members.add(member);
+    currentMemberId = member.memberId;
+    isAdminLoggedIn = false;
     notifyListeners();
   }
 
@@ -347,18 +358,16 @@ class AppStore extends ChangeNotifier {
   void updateMemberByAdmin({
     required String memberId,
     required String fullName,
-    required String gender,
-    required int age,
     required String phone,
     required String address,
+    required String gender,
+    required int age,
     required String jobSector,
+    required String status,
+    required String pin,
     required double savings,
     required double shares,
     required double dividend,
-    required double loanTaken,
-    required double loanPaid,
-    required String pin,
-    required String status,
     required String kinName,
     required String kinRel,
     required String kinPhone,
@@ -367,21 +376,27 @@ class AppStore extends ChangeNotifier {
     if (idx != -1) {
       final m = members[idx];
       m.fullName = fullName;
-      m.gender = gender;
-      m.age = age;
       m.phone = phone;
       m.address = address;
+      m.gender = gender;
+      m.age = age;
       m.jobSector = jobSector;
+      m.status = status;
+      m.pin = pin;
       m.savings = savings;
       m.shares = shares;
       m.dividend = dividend;
-      m.loanTaken = loanTaken;
-      m.loanPaid = loanPaid;
-      m.pin = pin;
-      m.status = status;
       m.kinName = kinName;
       m.kinRel = kinRel;
       m.kinPhone = kinPhone;
+      notifyListeners();
+    }
+  }
+
+  void changeMemberPin(String memberId, String newPin) {
+    final idx = members.indexWhere((m) => m.memberId == memberId);
+    if (idx != -1) {
+      members[idx].pin = newPin;
       notifyListeners();
     }
   }
@@ -394,22 +409,21 @@ class AppStore extends ChangeNotifier {
   void approveReceipt(String receiptId) {
     final rIdx = receipts.indexWhere((r) => r.id == receiptId);
     if (rIdx == -1) return;
-    final receipt = receipts[rIdx];
-    if (receipt.status == 'Approved') return;
+    final r = receipts[rIdx];
+    if (r.status == 'Approved') return;
+    r.status = 'Approved';
 
-    receipt.status = 'Approved';
-
-    final mIdx = members.indexWhere((m) => m.memberId == receipt.memberId);
+    final mIdx = members.indexWhere((m) => m.memberId == r.memberId);
     if (mIdx != -1) {
-      final member = members[mIdx];
-      if (receipt.type == 'Savings') {
-        member.savings += receipt.amount;
-      } else if (receipt.type == 'Shares') {
-        member.shares += receipt.amount;
-      } else if (receipt.type == 'Loan Repayment') {
-        member.loanPaid += receipt.amount;
-      } else if (receipt.type == 'Initial Registration') {
-        member.status = 'Active';
+      final m = members[mIdx];
+      final t = r.type.toLowerCase();
+      if (t.contains('saving') || t.contains('釅佱尃釅�')) {
+        m.savings += r.amount;
+        m.savingMonthsCount += 1;
+      } else if (t.contains('share') || t.contains('釄坚埈') || t.contains('釈曖專')) {
+        m.shares += r.amount;
+      } else if (t.contains('loan') || t.contains('釅メ嫷釄�')) {
+        m.loanPaid += r.amount;
       }
     }
     notifyListeners();
@@ -423,31 +437,29 @@ class AppStore extends ChangeNotifier {
     }
   }
 
-  void submitLoanRequest(LoanRequestModel request) {
-    loans.insert(0, request);
+  void submitLoanRequest(LoanRequestModel req) {
+    loanRequests.insert(0, req);
     notifyListeners();
   }
 
   void respondToGuarantorRequest(String loanId, bool accept) {
-    final idx = loans.indexWhere((l) => l.id == loanId);
-    if (idx == -1) return;
-    if (accept) {
-      loans[idx].guarantorStatus = 'Approved';
-      loans[idx].status = 'PendingAdmin';
-    } else {
-      loans[idx].guarantorStatus = 'Rejected';
-      loans[idx].status = 'Rejected';
+    final idx = loanRequests.indexWhere((l) => l.id == loanId);
+    if (idx != -1) {
+      loanRequests[idx].guarantorStatus = accept ? 'Approved' : 'Rejected';
+      if (!accept) {
+        loanRequests[idx].adminStatus = 'Rejected by Guarantor';
+      }
+      notifyListeners();
     }
-    notifyListeners();
   }
 
-  void approveLoan(String loanId) {
-    final idx = loans.indexWhere((l) => l.id == loanId);
+  void approveLoanByAdmin(String loanId) {
+    final idx = loanRequests.indexWhere((l) => l.id == loanId);
     if (idx == -1) return;
-    final loan = loans[idx];
-    if (loan.status == 'Approved') return;
+    final loan = loanRequests[idx];
+    if (loan.adminStatus == 'Approved') return;
+    loan.adminStatus = 'Approved';
 
-    loan.status = 'Approved';
     final mIdx = members.indexWhere((m) => m.memberId == loan.memberId);
     if (mIdx != -1) {
       members[mIdx].loanTaken += loan.amount;
@@ -455,21 +467,24 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void rejectLoan(String loanId) {
-    final idx = loans.indexWhere((l) => l.id == loanId);
+  void approveLoan(String loanId) => approveLoanByAdmin(loanId);
+
+  void rejectLoanByAdmin(String loanId) {
+    final idx = loanRequests.indexWhere((l) => l.id == loanId);
     if (idx != -1) {
-      loans[idx].status = 'Rejected';
+      loanRequests[idx].adminStatus = 'Rejected';
       notifyListeners();
     }
   }
 
-  void recordSocietyExpense(String reason, double amount) {
-    if (reason.trim().isEmpty || amount <= 0) return;
+  void rejectLoan(String loanId) => rejectLoanByAdmin(loanId);
+
+  void addSocietyExpense(String reason, double amount) {
     expenses.insert(
       0,
       SocietyExpense(
         id: 'EXP-${DateTime.now().millisecondsSinceEpoch}',
-        reason: reason.trim(),
+        reason: reason,
         amount: amount,
         date: DateTime.now().toString().split(' ').first,
       ),
@@ -477,140 +492,85 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void postAnnouncement(String text) {
-    if (text.trim().isEmpty) return;
-    announcements.insert(0, text.trim());
+  void recordSocietyExpense(String reason, double amount) =>
+      addSocietyExpense(reason, amount);
+
+  void addAnnouncement(String title, String body) {
+    announcements.insert(0, {
+      'title': title,
+      'date': DateTime.now().toString().split(' ').first,
+      'body': body,
+    });
     notifyListeners();
   }
 
-  void uploadPdfDocument(String key, String pathOrName) {
-    uploadedPdfs[key] = pathOrName;
+  void postAnnouncement(String title, [String body = '']) =>
+      addAnnouncement(title, body.isEmpty ? title : body);
+
+  void uploadPdfDocument(String docKey, String fileName) {
+    uploadedPdfs[docKey] = fileName;
     notifyListeners();
   }
 
-  // Society Capital & Totals Getters (All exact names used across tabs)
-  int get activeMembersCount => members.where((m) => m.status == 'Active').length;
-  double get totalSocietySavings => members.fold(0.0, (sum, m) => sum + m.savings);
-  double get totalSocietyShares => members.fold(0.0, (sum, m) => sum + m.shares);
-  double get totalOperationalIncome => activeMembersCount * 30.0 + (activeMembersCount * 1000.0);
-  double get totalDisbursedLoans => members.fold(0.0, (sum, m) => sum + m.remainingLoan);
-  double get totalSocietyExpenses => expenses.fold(0.0, (sum, e) => sum + e.amount);
-  double get totalExpenses => totalSocietyExpenses;
-  double get totalNetSocietyCapital =>
-      (totalSocietySavings + totalSocietyShares + totalOperationalIncome) - totalSocietyExpenses;
-  double get netSocietyCapital => totalNetSocietyCapital;
-
-  // Excel (.xlsx / .xlsm) Import & Auto-Sync across all members and society totals
-  int importExcelAndSync(List<int> bytes) {
-    final excel = Excel.decodeBytes(bytes);
+  String importExcelAndSync(List<int> bytes) {
     int updatedCount = 0;
+    try {
+      final excel = Excel.decodeBytes(bytes);
+      for (final table in excel.tables.keys) {
+        final sheet = excel.tables[table];
+        if (sheet == null) continue;
+        for (int rowIndex = 1; rowIndex < sheet.maxRows; rowIndex++) {
+          final row = sheet.rows[rowIndex];
+          if (row.isEmpty) continue;
+          final idVal = row[0]?.value?.toString().trim() ?? '';
+          if (idVal.isEmpty) continue;
 
-    for (final table in excel.tables.keys) {
-      final sheet = excel.tables[table];
-      if (sheet == null || sheet.rows.length < 2) continue;
-
-      for (int r = 1; r < sheet.rows.length; r++) {
-        final row = sheet.rows[r];
-        if (row.isEmpty || row[0]?.value == null) continue;
-
-        final idCell = row[0]!.value.toString().trim();
-        final nameCell = row.length > 1 && row[1]?.value != null
-            ? row[1]!.value.toString().trim()
-            : '';
-        final savingsVal = row.length > 2 && row[2]?.value != null
-            ? double.tryParse(row[2]!.value.toString().trim())
-            : null;
-        final sharesVal = row.length > 3 && row[3]?.value != null
-            ? double.tryParse(row[3]!.value.toString().trim())
-            : null;
-        final loanTakenVal = row.length > 4 && row[4]?.value != null
-            ? double.tryParse(row[4]!.value.toString().trim())
-            : null;
-        final loanPaidVal = row.length > 5 && row[5]?.value != null
-            ? double.tryParse(row[5]!.value.toString().trim())
-            : null;
-        final dividendVal = row.length > 6 && row[6]?.value != null
-            ? double.tryParse(row[6]!.value.toString().trim())
-            : null;
-
-        final mIdx = members.indexWhere(
-          (m) => m.memberId.toLowerCase() == idCell.toLowerCase() || m.phone == idCell,
-        );
-
-        if (mIdx != -1) {
-          final m = members[mIdx];
-          if (nameCell.isNotEmpty) m.fullName = nameCell;
-          if (savingsVal != null) m.savings = savingsVal;
-          if (sharesVal != null) m.shares = sharesVal;
-          if (loanTakenVal != null) m.loanTaken = loanTakenVal;
-          if (loanPaidVal != null) m.loanPaid = loanPaidVal;
-          if (dividendVal != null) m.dividend = dividendVal;
-          updatedCount++;
-        } else if (idCell.isNotEmpty && nameCell.isNotEmpty) {
-          members.add(
-            MemberModel(
-              memberId: idCell,
-              fullName: nameCell,
-              dob: '01/Jan/1995',
-              age: 31,
-              gender: 'ወንድ',
-              faydaId: '9000000000000000',
-              phone: '0900000000',
-              address: 'አዲስ አበባ',
-              pin: '1234',
-              status: 'Active',
-              kinName: 'ወራሽ',
-              kinRel: 'ቤተሰብ',
-              kinFaydaId: '9000000000000001',
-              kinPhone: '0900000001',
-              savings: savingsVal ?? 0,
-              shares: sharesVal ?? 0,
-              loanTaken: loanTakenVal ?? 0,
-              loanPaid: loanPaidVal ?? 0,
-              dividend: dividendVal ?? 0,
-            ),
+          final mIdx = members.indexWhere(
+            (m) => m.memberId.toLowerCase() == idVal.toLowerCase(),
           );
-          updatedCount++;
+          if (mIdx != -1) {
+            final m = members[mIdx];
+            if (row.length > 2 && row[2]?.value != null) {
+              final sav = double.tryParse(row[2]!.value.toString());
+              if (sav != null) m.savings = sav;
+            }
+            if (row.length > 3 && row[3]?.value != null) {
+              final shr = double.tryParse(row[3]!.value.toString());
+              if (shr != null) m.shares = shr;
+            }
+            if (row.length > 4 && row[4]?.value != null) {
+              final ln = double.tryParse(row[4]!.value.toString());
+              if (ln != null) m.loanTaken = ln;
+            }
+            if (row.length > 5 && row[5]?.value != null) {
+              final div = double.tryParse(row[5]!.value.toString());
+              if (div != null) m.dividend = div;
+            }
+            updatedCount++;
+          }
         }
       }
-    }
-
-    if (updatedCount > 0) {
       notifyListeners();
+      return tr(
+        '釈‥xcel 釄樶埁釋� 釅搬姁釅メ墻 釈�$updatedCount 釆犪墸釄嬦壍 釄傖埑釅� 釆メ姄 釈ㄡ垱釆呩墵釄� 釆崚釅翅垗 釅搬嫎釄濁姉釄�!',
+        'Excel synced! Updated $updatedCount members & society capital.',
+      );
+    } catch (e) {
+      return tr(
+        '釈‥xcel 釐嬦嫮釄夅姇 釄涐姇釅犪墺 釆犪垗釅搬壔釄堘垵釐� 釅滇姯釆垐釆� .xlsx/.xlsm 釄樶垎釆戓姇 釈埁釋嬦實釋♂崲',
+        'Could not parse Excel file. Ensure valid .xlsx/.xlsm format.',
+      );
     }
-    return updatedCount;
   }
 
   String generateCsvReport(String category) {
-    final sb = StringBuffer();
-    if (category == 'members') {
-      sb.writeln('Member ID,Full Name,Gender,Age,Phone,Address,Status,Kin Name,Kin Phone');
-      for (final m in members) {
-        sb.writeln(
-            '"${m.memberId}","${m.fullName}","${m.gender}",${m.age},"${m.phone}","${m.address}","${m.status}","${m.kinName}","${m.kinPhone}"');
-      }
-    } else if (category == 'savings') {
-      sb.writeln('Member ID,Full Name,Total Savings,5% Interest,Loan Capacity (3x)');
-      for (final m in members) {
-        sb.writeln(
-            '"${m.memberId}","${m.fullName}",${m.savings},${m.savingsInterest5Percent},${m.loanCapacity3x}');
-      }
-    } else if (category == 'shares') {
-      sb.writeln('Member ID,Full Name,Total Shares,Share Count (1000 ETB)');
-      for (final m in members) {
-        sb.writeln('"${m.memberId}","${m.fullName}",${m.shares},${(m.shares / 1000).floor()}');
-      }
-    } else if (category == 'loans') {
-      sb.writeln('Member ID,Full Name,Loan Taken,Loan Paid,Remaining Loan');
-      for (final m in members) {
-        sb.writeln('"${m.memberId}","${m.fullName}",${m.loanTaken},${m.loanPaid},${m.remainingLoan}');
-      }
-    } else {
-      sb.writeln('Member ID,Full Name,Savings,Shares,Dividend');
-      for (final m in members) {
-        sb.writeln('"${m.memberId}","${m.fullName}",${m.savings},${m.shares},${m.dividend}');
-      }
+    final buffer = StringBuffer();
+    buffer.writeln('MemberID,FullName,Phone,Savings,Shares,LoanTaken,LoanPaid,Dividend');
+    for (final m in members) {
+      buffer.writeln(
+        '${m.memberId},"${m.fullName}",${m.phone},${m.savings},${m.shares},${m.loanTaken},${m.loanPaid},${m.dividend}',
+      );
     }
-    return sb.toString();
+    return base64Encode(utf8.encode(buffer.toString()));
   }
 }
