@@ -22,7 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const DashboardTab(),      // 1. ዋና ገጽ
       const StatementTab(),      // 2. Statement
       const LoanTab(),           // 3. ብድር
-      const SaccoInfoView(),     // 4. ስለ ማኅበሩ (አዲሱ ገጽ)
+      const SaccoInfoView(),     // 4. ስለ ማኅበሩ
       const ProfileTab(),        // 5. Profile
     ];
 
@@ -202,7 +202,7 @@ class LoanTab extends StatelessWidget {
   }
 }
 
-// 5. የተሟላ Profile ገጽ (Settings, Privacy, PIN Change, Log Out)
+// 5. የተሟላ Profile ገጽ
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
 
@@ -271,7 +271,6 @@ class ProfileTab extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // ከላይ የአባሉ ሙሉ መረጃ
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -299,12 +298,10 @@ class ProfileTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Settings & Privacy
           Card(
             child: Column(
               children: [
-SwitchListTile(
+                SwitchListTile(
 secondary: const Icon(Icons.visibility_off, color: Colors.teal),
 title: Text(store.tr('ቀሪ ሒሳብ ደብቅ (Privacy)', 'Hide Balance (Privacy)')),
 subtitle: Text(store.tr('ገንዘብዎን በኮከብ (****) ይሸፍኑ', 'Mask amounts with ****')),
@@ -330,7 +327,6 @@ onTap: () => showChangePinDialog(context),
 ),
 ),
 const SizedBox(height: 16),
-// Log Out
 Card(
 child: ListTile(
 leading: const Icon(Icons.logout, color: Colors.red),
@@ -341,7 +337,9 @@ style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
 onTap: () {
 Navigator.pushAndRemoveUntil(
 context,
-MaterialPageRoute(builder: () => LoginPage(am: store.isAmharic, onLang: () {})),
+MaterialPageRoute(
+builder: () => LoginPage(am: store.isAmharic, onLang: () {}),
+),
 (route) => false,
 );
 },
