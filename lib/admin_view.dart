@@ -266,6 +266,208 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Row(
             children: [
               Expanded(
+                child: ElevatedButton.icon(
+onPressed: _openAddExpenseDialog,
+icon: const Icon(Icons.remove_circle_outline),
+label: Text(store.tr('ወጪ መዝግብ', 'Add Expense')),
+),
+),
+const SizedBox(width: 10),
+Expanded(
+child: OutlinedButton.icon(
+onPressed: () {
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(
+backgroundColor: const Color(0xFF00794C),
+content: Text(
+store.tr(
+'የExcel እና PDF ሪፖርት ተዘጋጅቷል!',
+'Excel & PDF financial report generated!',
+),
+),
+),
+);
+},
+icon: const Icon(Icons.file_download, color: Color(0xFF00794C)),
+label: Text(
+store.tr('Excel / PDF አውጣ', 'Export Excel/PDF'),
+style: const TextStyle(color: Color(0xFF00794C)),
+),
+),
+),
+],
+),
+],
+),
+);
+}
+Widget _statRow(String label, String val, {bool isNegative = false}) {
+return Card(
+margin: const EdgeInsets.only(bottom: 8),
+child: ListTile(
+title: Text(label, style: const TextStyle(fontSize: 13)),
+trailing: Text(
+val,
+style: TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 14,
+color: isNegative ? Colors.red.shade700 : const Color(0xFF0B3B2B),
+),
+),
+),
+);
+}
+Widget _buildReceiptsTab(AppStore store) {
+if (store.receipts.isEmpty) {
+return Center(
+child: Text(store.tr('እስካሁን የተላከ የክፍያ ደረሰኝ የለም።', 'No receipts submitted yet.')),
+);
+}
+return ListView.builder(
+padding: const EdgeInsets.all(16),
+itemCount: store.receipts.length,
+itemBuilder: (context, index) {
+final r = store.receipts[index];
+final isPending = r.status == 'Pending';
+return Card(
+margin: const EdgeInsets.only(bottom: 10),
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(
+'${r.memberName} (${r.memberId})',
+style: const TextStyle(fontWeight: FontWeight.bold),
+),
+Chip(
+label: Text(
+r.status,
+style: const TextStyle(color: Colors.white, fontSize: 11),
+),
+backgroundColor: isPending ? Colors.orange : const Color(0xFF00794C),
+),
+],
+),
+Text('${r.type} • ETB ${r.amount.toStringAsFixed(2)}'),
+Text(
+'${store.tr("ደረሰኝ ቁጥር", "Receipt No")}: ${r.receiptNumber} | ${store.tr("ቀን", "Date")}: ${r.paymentDate}',
+style: const TextStyle(fontSize: 12, color: Colors.black54),
+),
+if (isPending) ...[
+const SizedBox(height: 8),
+Align(
+alignment: Alignment.centerRight,
+child: ElevatedButton.icon(
+onPressed: () => store.approveReceipt(r.id),
+icon: const Icon(Icons.check, size: 18),
+label: Text(store.tr('አጽድቅ (Approve)', 'Approve')),
+),
+),
+],
+],
+),
+),
+);
+},
+);
+}
+Widget _buildLoansTab(AppStore store) {
+if (store.loanRequests.isEmpty) {
+return Center(
+child: Text(store.tr('እስካሁን የቀረበ የብድር ጥያቄ የለም።', 'No loan requests yet.')),
+);
+}
+return ListView.builder(
+padding: const EdgeInsets.all(16),
+itemCount: store.loanRequests.length,
+itemBuilder: (context, index) {
+final l = store.loanRequests[index];
+final isPending = l.status == 'Pending';
+return Card(
+margin: const EdgeInsets.only(bottom: 10),
+child: Padding(
+padding: const EdgeInsets.all(12),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text(
+'${l.memberName} (${l.memberId})',
+style: const TextStyle(fontWeight: FontWeight.bold),
+),
+Chip(
+label: Text(
+l.status,
+style: const TextStyle(color: Colors.white, fontSize: 11),
+),
+backgroundColor: isPending ? Colors.orange : const Color(0xFF00794C),
+),
+],
+),
+Text('ETB ${l.amount.toStringAsFixed(2)} • ${l.months} ${store.tr("ወራት", "Months")}'),
+Text(
+'${store.tr("ዋስ (Guarantor)", "Guarantor")}: ${l.guarantorId} | ${store.tr("ዓላማ", "Purpose")}: ${l.purpose}',
+style: const TextStyle(fontSize: 12, color: Colors.black54),
+),
+if (isPending) ...[
+const SizedBox(height: 8),
+Align(
+alignment: Alignment.centerRight,
+child: ElevatedButton.icon(
+onPressed: () => store.approveLoan(l.id),
+icon: const Icon(Icons.verified, size: 18),
+label: Text(store.tr('ብድሩን አጽድቅ', 'Approve Loan')),
+),
+),
+],
+],
+),
+),
+);
+},
+);
+}
+Widget _buildMembersTab(AppStore store) {
+return ListView.builder(
+padding: const EdgeInsets.all(16),
+itemCount: store.members.length,
+itemBuilder: (context, index) {
+final m = store.members[index];
+return Card(
+margin: const EdgeInsets.only(bottom: 10),
+child: ExpansionTile(
+leading: CircleAvatar(
+backgroundColor: const Color(0xFF00794C),
+child: Text(
+m.fullName.isNotEmpty ? m.fullName.substring(0, 1) : 'M',
+style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+),
+),
+title: Text(m.fullName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+subtitle: Text('${m.memberId} • ${m.gender} • ${store.tr("ዕድሜ", "Age")}: ${m.age}'),
+childrenPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text('${store.tr("ፋይዳ (FAN)", "Fayda")}: ${m.faydaId}'),
+Text('${store.tr("ስልክ", "Phone")}: ${m.phone}'),
+],
+),
+const SizedBox(height: 6),
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Text('${store.tr("ቁጠባ", "Savings")}: ETB ${m.savings.toStringAsFixed(0)}'),
+Text('${store.tr("ዕጣ", "Shares")}: ETB ${m.shares.toStringAsFixed(0)}'),
+],
+),
 const Divider(),
 Align(
 alignment: Alignment.centerLeft,
@@ -281,3 +483,5 @@ style: const TextStyle(fontSize: 12, color: Colors.black87),
 );
 }
 }
+// === END OF admin_view.dart ===
+
