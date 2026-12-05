@@ -101,7 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // የቋንቋ መቀየሪያ እና አድሚን መግቢያ
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -142,8 +141,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-
-                  // ሎጎ እና ርዕስ
                   Center(
                     child: Container(
                       width: 88,
@@ -154,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         border: Border.all(color: const Color(0xFFD4AF37), width: 3),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
+                            color: Colors.black.withOpacity(0.12),
                             blurRadius: 12,
                             offset: const Offset(0, 6),
                           ),
@@ -183,8 +180,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: const TextStyle(fontSize: 13, color: Colors.black54),
                   ),
                   const SizedBox(height: 32),
-
-                  // የመግቢያ ካርድ
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -192,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
+                          color: Colors.black.withOpacity(0.05),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -243,14 +238,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Text(
                               store.tr('ግባ (Login)', 'Login'),
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-),
-),
-),
+                            ),
+                          ),
+                        ),
 ],
 ),
 ),
 const SizedBox(height: 24),
-// አዲስ አባልነት ምዝገባ
 OutlinedButton.icon(
 style: OutlinedButton.styleFrom(
 padding: const EdgeInsets.symmetric(vertical: 16),
