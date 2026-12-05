@@ -48,6 +48,29 @@ class _RegisterFlowScreenState extends State<RegisterFlowScreen> {
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
 
+  @override
+  void dispose() {
+    _faydaController.dispose();
+    _nameController.dispose();
+    _dobController.dispose();
+    _ageController.dispose();
+    _phoneController.dispose();
+    _addressController.dispose();
+    _otpController.dispose();
+    _kinFaydaController.dispose();
+    _kinNameController.dispose();
+    _kinDobController.dispose();
+    _kinAgeController.dispose();
+    _kinPhoneController.dispose();
+    _sharesController.dispose();
+    _savingsController.dispose();
+    _receiptNoController.dispose();
+    _paymentDateController.dispose();
+    _pinController.dispose();
+    _confirmPinController.dispose();
+    super.dispose();
+  }
+
   void _verifyMemberFayda() {
     final store = AppStore.instance;
     final fan = _faydaController.text.trim();
@@ -302,22 +325,363 @@ class _RegisterFlowScreenState extends State<RegisterFlowScreen> {
                   onPressed: () => store.toggleLanguage(),
                   icon: const Icon(Icons.language, color: Colors.white, size: 18),
                   label: Text(
-obscureText: true,
-maxLength: 4,
-keyboardType: TextInputType.number,
-decoration: InputDecoration(
-labelText: store.tr('ፒን (PIN) በድጋሚ ያረጋግጡ', 'Confirm 4-Digit PIN'),
-border: const OutlineInputBorder(),
-),
-),
-],
-),
-),
-],
-),
-);
-},
-);
+                    store.tr('English', 'አማርኛ'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: Stepper(
+            type: StepperType.vertical,
+            currentStep: _step,
+            onStepContinue: () {
+              if (_step == 0) {
+                if (!_memberFaydaVerified || _nameController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(store.tr('እባክዎ መጀመሪያ የፋይዳ ቁጥርዎን ያረጋግጡ!', 'Please verify your Fayda ID first!')),
+                    ),
+                  );
+                  return;
+                }
+                setState(() => _step = 1);
+              } else if (_step == 1) {
+                if (!_otpVerified) {
+                  _verifyOtpCode();
+                  return;
+                }
+                setState(() => _step = 2);
+              } else if (_step == 2) {
+                if (!_kinFaydaVerified || _kinNameController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(store.tr('እባክዎ የወራሹን መረጃ እና ፋይዳ ያረጋግጡ!', 'Please verify beneficiary Fayda ID!')),
+                    ),
+                  );
+                  return;
+                }
+                setState(() => _step = 3);
+              } else if (_step == 3) {
+                _completeRegistration();
+              }
+            },
+            onStepCancel: () {
+              if (_step > 0) {
+                setState(() => _step -= 1);
+              } else {
+                Navigator.pop(context);
+              }
+            },
+            steps: [
+              Step(
+                isActive: _step >= 0,
+                state: _step > 0 ? StepState.complete : StepState.indexed,
+                title: Text(store.tr('1. የአባል መረጃ እና ፋይዳ (Fayda KYC)', '1. Member Info & Fayda KYC')),
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _faydaController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: store.tr('የፋይዳ ቁጥር (FAN)', 'Fayda Number (FAN)'),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: _verifyMemberFayda,
+                          child: Text(store.tr('አረጋግጥ', 'Verify')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: store.tr('ሙሉ ስም (እስከ አያት)', 'Full Name'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _dobController,
+                            decoration: InputDecoration(
+                              labelText: store.tr('የትውልድ ቀን', 'Date of Birth'),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _ageController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: store.tr('ዕድሜ', 'Age'),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _gender,
+                      decoration: InputDecoration(
+                        labelText: store.tr('ፆታ', 'Gender'),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: ['ወንድ', 'ሴት']
+                          .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _gender = v ?? 'ወንድ'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _addressController,
+                      decoration: InputDecoration(
+                        labelText: store.tr('መኖሪያ አድራሻ', 'Residential Address'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _jobSector,
+                      decoration: InputDecoration(
+                        labelText: store.tr('የሥራ ዘርፍ', 'Job Sector'),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: ['የግል ሥራ', 'የመንግሥት ሠራተኛ', 'ነጋዴ', 'ሌላ']
+                          .map((j) => DropdownMenuItem(value: j, child: Text(j)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _jobSector = v ?? 'የግል ሥራ'),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _passportUploaded = true),
+                      icon: Icon(_passportUploaded ? Icons.check_circle : Icons.upload_file),
+                      label: Text(
+                        _passportUploaded
+                            ? store.tr('ፓስፖርት ፎቶ ተያይዟል', 'Passport Photo Uploaded')
+                            : store.tr('ፓስፖርት መጠን ፎቶ አያይዝ', 'Upload Passport Photo'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Step(
+                isActive: _step >= 1,
+                state: _step > 1 ? StepState.complete : StepState.indexed,
+                title: Text(store.tr('2. ስልክ ቁጥር ማረጋገጫ (OTP)', '2. Phone Verification (OTP)')),
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _phoneController,
+                            keyboardType: TextInputType.phone,
+                            decoration: InputDecoration(
+                              labelText: store.tr('ስልክ ቁጥር (+251...)', 'Phone Number'),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: _sendOtpToPhone,
+                          child: Text(store.tr('ኮድ ላክ', 'Send OTP')),
+                        ),
+                      ],
+                    ),
+                    if (_otpSent) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _otpController,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: store.tr('የማረጋገጫ ኮድ (OTP)', 'Enter OTP'),
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: _verifyOtpCode,
+                            child: Text(store.tr('አረጋግጥ', 'Verify OTP')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Step(
+                isActive: _step >= 2,
+                state: _step > 2 ? StepState.complete : StepState.indexed,
+                title: Text(store.tr('3. የወራሽ መረጃ (Beneficiary)', '3. Next of Kin / Beneficiary')),
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _kinFaydaController,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: store.tr('የወራሽ ፋይዳ ቁጥር', 'Beneficiary Fayda ID'),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: _verifyKinFayda,
+                          child: Text(store.tr('አረጋግጥ', 'Verify')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _kinNameController,
+                      decoration: InputDecoration(
+                        labelText: store.tr('የወራሽ ሙሉ ስም', 'Beneficiary Full Name'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _kinRel,
+                      decoration: InputDecoration(
+                        labelText: store.tr('ዝምድና', 'Relationship'),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: ['እህት', 'ወንድም', 'ባለቤት', 'ልጅ', 'ወላጅ']
+                          .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _kinRel = v ?? 'እህት'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _kinPhoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: store.tr('የወራሽ ስልክ ቁጥር', 'Beneficiary Phone'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Step(
+                isActive: _step >= 3,
+                title: Text(store.tr('4. ክፍያ፣ ደረሰኝ እና ፒን (PIN)', '4. Payment, Receipt & PIN')),
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _sharesController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: store.tr('የዕጣ መጠን (ዝቅተኛ 1,000 ብር)', 'Shares Amount (Min 1,000 ETB)'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _savingsController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: store.tr('ወርሃዊ ቁጠባ (ዝቅተኛ 500 ብር)', 'Monthly Saving (Min 500 ETB)'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00794C).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        store.tr(
+                          'ጠቅላላ መነሻ ክፍያ (መመዝገቢያ 1,000 + ደብተር 30 + ዕጣ + ቁጠባ): ${totalInitial.toStringAsFixed(2)} ብር',
+                          'Total Initial Payment (Reg 1,000 + Book 30 + Share + Saving): ${totalInitial.toStringAsFixed(2)} ETB',
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00794C)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _receiptNoController,
+                      decoration: InputDecoration(
+                        labelText: store.tr('የባንክ ደረሰኝ ቁጥር (Receipt No.)', 'Bank Receipt Number'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _paymentDateController,
+                      decoration: InputDecoration(
+                        labelText: store.tr('የክፍያ ቀን', 'Payment Date'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _receiptPhotoUploaded = true),
+                      icon: Icon(_receiptPhotoUploaded ? Icons.check_circle : Icons.receipt_long),
+                      label: Text(
+                        _receiptPhotoUploaded
+                            ? store.tr('የደረሰኝ ፎቶ ተያይዟል', 'Receipt Photo Attached')
+                            : store.tr('የደረሰኝ ፎቶ አያይዝ', 'Attach Receipt Photo'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _pinController,
+                      obscureText: true,
+                      maxLength: 4,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: store.tr('ባለ 4-አሃዝ ፒን (4-Digit PIN)', 'Create 4-Digit PIN'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _confirmPinController,
+                      obscureText: true,
+                      maxLength: 4,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: store.tr('ፒን (PIN) በድጋሚ ያረጋግጡ', 'Confirm 4-Digit PIN'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
-}
-// === END OF register_flow.dart ===
