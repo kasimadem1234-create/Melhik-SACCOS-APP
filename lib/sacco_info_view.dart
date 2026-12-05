@@ -26,7 +26,7 @@ class SaccoInfoScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: Colors.white70),
                     ),
@@ -51,7 +51,6 @@ class SaccoInfoScreen extends StatelessWidget {
           ),
           body: Column(
             children: [
-              // በሁሉም ገጽ ላይ የሚታይ የአባሉ መሰረታዊ መረጃ ባነር
               if (user != null)
                 Container(
                   width: double.infinity,
@@ -94,15 +93,12 @@ class SaccoInfoScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-
-              // ዋና ይዘት
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // 1. የአባልነት ክፍያዎች እና የቁጠባ መመሪያ
                       _sectionCard(
                         title: store.tr(
                           '1. የአባልነት ክፍያዎች እና ያለ ጣሪያ ቁጠባ',
@@ -137,8 +133,6 @@ class SaccoInfoScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-
-                      // 2. የብድር ወለድ ንጽጽር ሰንጠረዥ (Declining vs Flat Rate)
                       _sectionCard(
                         title: store.tr(
                           '2. የብድር ወለድ ንጽጽር (100,000 ብር ለ24 ወራት ምሳሌ)',
@@ -191,8 +185,6 @@ class SaccoInfoScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-
-                      // 3. የማኅበሩ ቴሌግራም እና መገናኛ አድራሻ
                       _sectionCard(
                         title: store.tr('3. የመልሕቅ ኦፊሴላዊ ቴሌግራም እና አድራሻ', '3. Official Telegram & Contact'),
                         icon: Icons.send_rounded,
@@ -208,14 +200,14 @@ class SaccoInfoScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF00794C).withValues(alpha: 0.08),
+                              color: const Color(0xFF00794C).withOpacity(0.08),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-const Expanded(
-child: Text(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Expanded(
+                                  child: Text(
 't.me',
 style: TextStyle(
 fontWeight: FontWeight.bold,
