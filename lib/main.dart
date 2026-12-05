@@ -105,7 +105,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // የቋንቋ መቀየሪያ በላይኛው ቀኝ ጥግ
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Row(
@@ -131,7 +130,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF00794C).withValues(alpha: 0.1),
+                        color: const Color(0xFF00794C).withOpacity(0.1),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFF00794C)),
                       ),
@@ -154,8 +153,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
-
-            // ዋና ስላይዶች
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -172,7 +169,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: 120,
                           height: 120,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF00794C).withValues(alpha: 0.1),
+                            color: const Color(0xFF00794C).withOpacity(0.1),
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: const Color(0xFFD4AF37),
@@ -211,8 +208,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
-
-            // ነጥቦች (Indicators)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
@@ -232,8 +227,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             const SizedBox(height: 24),
-
-            // ቀጥል / ጀምር ቁልፍ
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: SizedBox(
@@ -267,8 +260,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ],
         ),
-),
-);
+      ),
+    );
+  }
 }
-}
+
 // === END OF main.dart ===
