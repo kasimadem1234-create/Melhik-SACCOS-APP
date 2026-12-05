@@ -242,9 +242,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     id: 'LN-${DateTime.now().millisecondsSinceEpoch}',
                     memberId: user.memberId,
                     memberName: user.fullName,
-                    amount: amt,
-                    months: months,
-                    loanType: 'Business / Personal (12% Declining)',
+amount: amt,
+months: months,
+loanType: 'Business / Personal (12% Declining)',
 purpose: purposeCtrl.text.trim().isEmpty ? 'General' : purposeCtrl.text.trim(),
 guarantorId: guarantorCtrl.text.trim(),
 ),
@@ -902,4 +902,3 @@ style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
 }
 }
 // === END OF home.dart ===
-
