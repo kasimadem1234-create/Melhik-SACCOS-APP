@@ -212,7 +212,111 @@ class SaccoInfoScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
-bool highlight = false}) {
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+const Expanded(
+child: Text(
+'t.me',
+style: TextStyle(
+fontWeight: FontWeight.bold,
+color: Color(0xFF00794C),
+),
+),
+),
+IconButton(
+icon: const Icon(Icons.copy, color: Color(0xFF00794C)),
+onPressed: () {
+Clipboard.setData(
+const ClipboardData(text: 't.me'),
+);
+ScaffoldMessenger.of(context).showSnackBar(
+SnackBar(
+content: Text(
+store.tr('የቴሌግራም ሊንክ ኮፒ ተደርጓል!', 'Telegram link copied!'),
+),
+),
+);
+},
+),
+],
+),
+),
+const SizedBox(height: 10),
+_bulletRow(
+store.tr('ዋና ቢሮ አድራሻ', 'Head Office'),
+store.tr('አዲስ አበባ፣ ኢትዮጵያ', 'Addis Ababa, Ethiopia'),
+),
+_bulletRow(
+store.tr('የደንበኞች አገልግሎት ስልክ', 'Support Phone'),
+'+251 920 714 309',
+),
+],
+),
+],
+),
+),
+),
+],
+),
+);
+},
+);
+}
+Widget _sectionCard({
+required String title,
+required IconData icon,
+required List children,
+}) {
+return Card(
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+child: Padding(
+padding: const EdgeInsets.all(16),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+children: [
+Icon(icon, color: const Color(0xFF00794C)),
+const SizedBox(width: 8),
+Expanded(
+child: Text(
+title,
+style: const TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 15,
+color: Color(0xFF0B3B2B),
+),
+),
+),
+],
+),
+const Divider(height: 20),
+...children,
+],
+),
+),
+);
+}
+Widget _bulletRow(String label, String value) {
+return Padding(
+padding: const EdgeInsets.symmetric(vertical: 5),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Expanded(child: Text(label, style: const TextStyle(fontSize: 13, color: Colors.black87))),
+Text(
+value,
+style: const TextStyle(
+fontWeight: FontWeight.bold,
+fontSize: 13,
+color: Color(0xFF00794C),
+),
+),
+],
+),
+);
+}
+Widget _tableCell(String text, {bool isHeader = false, bool highlight = false}) {
 return Padding(
 padding: const EdgeInsets.all(8.0),
 child: Text(
